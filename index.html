@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>신화 패권: 올림푸스 왕국전 (v48 웅장한 2.5D 석조 왕국·대륙 타일맵 & 실시간 공성 반격 · 야외주방 리커버리 에디션)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0f1610; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; color: #fff; }
+  canvas#gameCanvas { display: block; width: 100vw; height: 100vh; cursor: pointer; touch-action: none; }
+
+  .hud-top {
+    position: fixed; top: 6px; left: 6px; right: 6px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    z-index: 35; pointer-events: none;
+  }
+  .hud-card {
+    pointer-events: auto; background: rgba(13, 20, 34, 0.93);
+    border: 2px solid #d4af37; border-radius: 10px; padding: 5px 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.65); font-size: clamp(10px, 2.3vw, 12px);
+    max-width: calc(100vw - 156px);
+  }
+  .res-row { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-weight: bold; }
+  .btn-pill {
+    pointer-events: auto; background: linear-gradient(180deg, #3b4b6b, #232d42);
+    color: #fff; border: 1.5px solid #9bb4e8; border-radius: 999px;
+    padding: 4px 8px; font-size: clamp(10px, 2.2vw, 11.5px); font-weight: bold;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.5); white-space: nowrap;
+  }
+  .btn-pill:active { transform: scale(0.94); }
+  .btn-gold { background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fde68a; color: #fff; }
+  .btn-red { background: linear-gradient(180deg, #dc2626, #7f1d1d); border-color: #fca5a5; }
+  .btn-green { background: linear-gradient(180deg, #16a34a, #14532d); border-color: #86efac; }
+  .btn-purple { background: linear-gradient(180deg, #7c3aed, #4c1d95); border-color: #c4b5fd; }
+  .btn-mythic { background: linear-gradient(180deg, #be185d, #4c0519); border-color: #fbcfe8; color: #fff; }
+
+  .top-right-col {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+    pointer-events: none; z-index: 35; margin-top: 26px;
+  }
+  .minimap-box {
+    pointer-events: auto; background: rgba(10, 15, 26, 0.95);
+    border: 2px solid #d4af37; border-radius: 10px; padding: 4px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.7); display: flex; flex-direction: column; align-items: center;
+  }
+  .minimap-head {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; font-weight: bold; color: #fde047; padding: 0 2px 3px 2px; gap: 6px;
+  }
+  canvas#minimapCanvas {
+    width: 134px; height: 134px; border-radius: 6px; border: 1px solid #475569;
+    background: #0f172a; cursor: crosshair; touch-action: none;
+  }
+  .quick-stack {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px; pointer-events: none;
+  }
+
+  /* 긴장감 연출용 붉은 달 / 침공 / 위기 비네트 오버레이 */
+  .tension-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 25;
+    box-shadow: inset 0 0 70px rgba(220, 38, 38, 0);
+    transition: box-shadow 0.4s ease;
+  }
+  .tension-vignette.danger {
+    box-shadow: inset 0 0 95px rgba(220, 38, 38, 0.72);
+    animation: pulseDanger 1.1s infinite alternate;
+  }
+  .tension-vignette.bloodmoon {
+    box-shadow: inset 0 0 80px rgba(153, 27, 27, 0.55);
+  }
+  @keyframes pulseDanger {
+    from { box-shadow: inset 0 0 65px rgba(220, 38, 38, 0.45); }
+    to { box-shadow: inset 0 0 115px rgba(239, 68, 68, 0.85); }
+  }
+
+  /* 왼쪽 하단: 모바일 360도 가상 조이스틱 */
+  .joy-zone {
+    position: fixed; left: 14px; bottom: 54px; width: 114px; height: 114px;
+    border-radius: 50%; background: rgba(15, 23, 42, 0.48);
+    border: 2.5px solid rgba(250, 204, 21, 0.7);
+    box-shadow: inset 0 0 14px rgba(0,0,0,0.55), 0 4px 12px rgba(0,0,0,0.45);
+    z-index: 32; touch-action: none; display: flex; align-items: center; justify-content: center;
+  }
+  .joy-knob {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fde047, #b45309);
+    border: 2px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.65);
+    pointer-events: none; transform: translate(0px, 0px);
+  }
+  .joy-label {
+    position: absolute; bottom: -16px; font-size: 10px; font-weight: bold;
+    color: #fef08a; text-shadow: 0 1px 3px #000; pointer-events: none;
+  }
+
+  /* 오른쪽 하단: 선봉 돌격 & 영입 패드 */
+  .combat-pad {
+    position: fixed; right: 12px; bottom: 52px;
+    width: 150px; height: 150px; z-index: 32; pointer-events: none;
+  }
+  .atk-main-btn {
+    pointer-events: auto; position: absolute; right: 2px; bottom: 2px;
+    width: 70px; height: 70px; border-radius: 50%;
+    border: 3px solid #fde047;
+    background: radial-gradient(circle at 30% 30%, #2563eb, #1e3a8a);
+    color: #fff; font-weight: bold; font-size: 11px; line-height: 1.15;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.75); cursor: pointer; touch-action: none;
+  }
+  .atk-main-btn:active { transform: scale(0.92); }
+  .sub-act-btn {
+    pointer-events: auto; position: absolute; width: 44px; height: 44px;
+    border-radius: 50%; border: 2px solid #93c5fd;
+    background: radial-gradient(circle at 30% 30%, #0284c7, #0c4a6e);
+    color: #fff; font-weight: bold; font-size: 9px; line-height: 1.05;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.65); cursor: pointer; touch-action: none;
+  }
+  .sub-act-btn:active { transform: scale(0.92); }
+  .sub-act-btn.amber { background: radial-gradient(circle at 30% 30%, #f59e0b, #78350f); border-color: #fde68a; }
+  .sub-act-btn.purple { background: radial-gradient(circle at 30% 30%, #8b5cf6, #4c1d95); border-color: #ddd6fe; }
+  .sub-act-btn.green { background: radial-gradient(circle at 30% 30%, #10b981, #065f46); border-color: #6ee7b7; }
+
+  .bottom-dock-wrap {
+    position: fixed; bottom: 4px; left: 4px; right: 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    z-index: 34; pointer-events: none;
+  }
+  .hud-master-toggle {
+    position: fixed; top: 6px; right: 6px; z-index: 45;
+    pointer-events: auto; background: rgba(15, 23, 42, 0.94);
+    border: 2px solid #facc15; color: #fde047; border-radius: 999px;
+    padding: 4px 10px; font-size: 11px; font-weight: bold;
+    cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.75);
+  }
+  .hud-master-toggle:active { transform: scale(0.94); }
+  .dock-bar {
+    pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+    background: rgba(15, 23, 38, 0.95); border: 1.5px solid #d4af37;
+    border-radius: 999px; padding: 3px 8px; max-width: 100%;
+  }
+
+  .world-ticker {
+    position: fixed; top: 72px; left: 8px;
+    max-width: min(360px, calc(100vw - 165px));
+    background: rgba(15, 23, 42, 0.88); border-left: 3px solid #ef4444;
+    padding: 3px 8px; border-radius: 6px; font-size: 10.5px; color: #fecaca;
+    z-index: 31; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 60; padding: 12px; }
+  .modal-bg.open { display: flex; }
+  .modal-box { background: #1e293b; border: 2.5px solid #d4af37; border-radius: 16px; width: 100%; max-width: 680px; max-height: 84vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.85); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0f172a; border-bottom: 1.5px solid #475569; font-weight: bold; font-size: 13.5px; color: #fde047; }
+  .modal-body { padding: 12px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; }
+  .grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 8px; }
+  .item-card { background: #0f172a; border: 1.5px solid #334155; border-radius: 10px; padding: 8px; text-align: center; }
+  .choice-btn {
+    width: 100%; text-align: left; padding: 9px 12px; margin-top: 7px;
+    border-radius: 10px; border: 1.5px solid #facc15; background: linear-gradient(180deg, #1e3a8a, #172554);
+    color: #fff; font-weight: bold; font-size: 12.5px; cursor: pointer;
+  }
+  .choice-btn:active { transform: scale(0.98); }
+
+  .toast { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.96); border: 1.5px solid #facc15; color: #fef08a; padding: 5px 14px; border-radius: 999px; font-size: 11.5px; font-weight: bold; z-index: 55; pointer-events: none; transition: opacity 0.3s; opacity: 0; max-width: 90vw; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div class="tension-vignette" id="tensionVignette"></div>
+
+<div class="toast" id="toast"></div>
+<div class="world-ticker" id="worldTicker">🌑 대륙 경보: 8대 대륙에 단 1마리뿐인 [유일 신수]가 출현했습니다! AI 군주들도 포획을 노립니다.</div>
+
+<!-- 전체 메뉴 접기/펼치기 마스터 버튼 (화면 가림 방지) -->
+<button class="hud-master-toggle" id="btnMasterHud" onclick="toggleAllMenus()">👁️ 메뉴 접기</button>
+
+<!-- 상단 HUD -->
+<div class="hud-top" id="hudTopWrap">
+  <div class="hud-card" id="topLeftCard">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-bottom:2px;">
+      <span style="background:#b45309; padding:1px 6px; border-radius:6px; font-weight:bold;">👑 Lv.<span id="uiLv">1</span> 군주</span>
+      <span style="background:#7e22ce; padding:1px 6px; border-radius:6px; font-weight:bold;">🏆 위상 <span id="uiPrestige">100</span> (<span id="uiTitleRank">변경 영주</span>)</span>
+      <span style="color:#fde047; font-weight:bold;">⚔️<span id="uiCp">1,250</span></span>
+      <span id="uiRealmBadge" style="background:#1d4ed8; padding:1px 6px; border-radius:6px;">🏰 올림푸스 성역</span>
+      <span id="uiCycleBadge" style="background:#334155; padding:1px 6px; border-radius:6px;">☀️ 1일차 낮</span>
+    </div>
+    <div class="res-row">
+      <span>💎<span id="uiGem">600</span></span>
+      <span>🪵<span id="uiWood">250</span></span>
+      <span>🪨<span id="uiStone">200</span></span>
+      <span>🍖<span id="uiMeat">200</span></span>
+      <span style="color:#86efac;">🗿<span id="uiGolemHp">100%</span></span>
+    </div>
+    <div style="margin-top:2px; font-size:10px; color:#cbd5e1;">
+      선봉편대: <b style="color:#86efac;"><span id="uiSquadCount">1</span>/4기</b> | 충성왕국: <b style="color:#fde047;"><span id="uiLoyalCount">2</span>/25국</b> | 다음침공: <b id="uiSiegeTimer" style="color:#fca5a5;">90초</b> | EXP <span id="uiExpText">0/100</span>
+    </div>
+  </div>
+
+  <!-- 우측 상단: 접이식 실시간 미니맵 + 빠른 메뉴 -->
+  <div class="top-right-col">
+    <div class="minimap-box" id="minimapContainer">
+      <div class="minimap-head">
+        <span>🗺️ 유일신수·왕국 레이더</span>
+        <div style="display:flex; gap:3px;">
+          <button class="btn-pill" style="padding:2px 6px; font-size:10px;" id="btnToggleMap" onclick="toggleMinimap()">▲접기</button>
+          <button class="btn-pill" style="padding:2px 6px; font-size:10px;" id="btnToggleTop" onclick="toggleTopHud()">HUD</button>
+        </div>
+      </div>
+      <canvas id="minimapCanvas" width="140" height="140"></canvas>
+    </div>
+
+    <button class="btn-pill" style="pointer-events:auto; padding:2px 8px; font-size:10px;" id="btnToggleQuick" onclick="toggleQuickDock()">▲ 퀵메뉴 접기</button>
+    <div class="quick-stack" id="rightDock">
+      <button class="btn-pill btn-mythic" onclick="openModal('uniqueModal')">🌟 8대 유일신수 (<span id="uiUniqueCount">0</span>/8)</button>
+      <button class="btn-pill btn-purple" onclick="openModal('dungeonModal')">🌀 히든던전 (<span id="uiHiddenCount">0</span>/32)</button>
+      <button class="btn-pill btn-purple" onclick="triggerMythEvent(true)">🏛️ 신화 이벤트 (<span id="uiEventCount">0</span>/30)</button>
+      <button class="btn-pill btn-gold" onclick="openModal('realmModal')">🧭 8대 대륙 워프</button>
+      <button class="btn-pill" onclick="teleportHome()">🏰 왕국 귀환</button>
+      <button class="btn-pill btn-green" id="btnAuto" onclick="toggleAutoHunt()">🐾 신수돌격: OFF</button>
+    </div>
+  </div>
+</div>
+
+<!-- 왼쪽 하단: 모바일 360도 가상 조이스틱 -->
+<div class="joy-zone" id="joyZone">
+  <div class="joy-knob" id="joyKnob"></div>
+  <div class="joy-label">🕹️ 군주 이동</div>
+</div>
+
+<!-- 오른쪽 하단: 수호 골렘 & 포획 신수 선봉 돌격 지휘 패드 -->
+<div class="combat-pad" id="combatPad">
+  <button class="sub-act-btn" style="left:6px; bottom:10px;" onclick="useSkill('golemTaunt')">🗿<br>선봉도발</button>
+  <button class="sub-act-btn amber" style="left:22px; top:38px;" onclick="useSkill('royalSlash')">🐾<br>신수일제</button>
+  <button class="sub-act-btn purple" style="right:48px; top:6px;" onclick="useSkill('olympusBolt')">⚡<br>신벌지원</button>
+  <button class="sub-act-btn green" style="right:4px; top:22px;" onclick="attemptCapture()">🎯<br>포획영입</button>
+  <button class="atk-main-btn" id="btnBasicAtk" onclick="commandBeastsAttack()">🗿🐾<br>선봉돌격</button>
+</div>
+
+<!-- 최하단 메뉴 도크 -->
+<div class="bottom-dock-wrap">
+  <div class="dock-bar" id="bottomDock">
+    <button class="btn-pill" onclick="openModal('dexModal')">📖 도감(<span id="uiDexCount">0</span>/100)</button>
+    <button class="btn-pill" onclick="openModal('warModal')">👑 25국 외교·침략</button>
+    <button class="btn-pill" onclick="openModal('forgeModal')">⚒️ 강화(+<span id="uiStar">0</span>)</button>
+    <button class="btn-pill" onclick="openModal('kingdomModal')">🏛️ 영지</button>
+    <button class="btn-pill" id="btnRepair" onclick="repairGolem()">🔧 수리(🪨<span id="uiRepairCost">30</span>)</button>
+    <button class="btn-pill" onclick="openModal('guideModal')">🦉 저장</button>
+  </div>
+</div>
+
+<!-- 32개 히든 던전 출입구 탐색 & 입장 모달 -->
+<div class="modal-bg" id="dungeonModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="border-color:#c084fc;">
+    <div class="modal-head" style="background:#2e1065; color:#f3e8ff;">
+      <span>🌀 전 대륙 32개 히든 던전 출입구 & 초월 보스</span>
+      <button class="btn-pill" onclick="closeModals()">닫기</button>
+    </div>
+    <div class="modal-body" id="dungeonBody"></div>
+  </div>
+</div>
+
+<!-- 8대 유일신수(Unique Mythic Apex Beasts) 추적 & 현황 모달 -->
+<div class="modal-bg" id="uniqueModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="border-color:#f43f5e;">
+    <div class="modal-head" style="background:#4c0519; color:#fecdd3;">
+      <span>🌟 전 대륙 단 1마리뿐인 [8대 유일 신수 (Unique Apex)]</span>
+      <button class="btn-pill" onclick="closeModals()">닫기</button>
+    </div>
+    <div class="modal-body" id="uniqueBody"></div>
+  </div>
+</div>
+
+<!-- 그리스-로마 신화 돌발 이벤트 모달 -->
+<div class="modal-bg" id="mythEventModal">
+  <div class="modal-box" style="border-color:#c084fc;">
+    <div class="modal-head" style="background:#1e1b4b; color:#e9d5ff;">
+      <span id="mythEvHeader">🏛️ 올림푸스 신화 조우 이벤트</span>
+      <span id="mythEvBadge" style="font-size:11px; background:#6d28d9; padding:2px 7px; border-radius:999px;">신화 서사 #1</span>
+    </div>
+    <div class="modal-body" id="mythEvBody"></div>
+  </div>
+</div>
+
+<!-- 기타 모달 창들 -->
+<div class="modal-bg" id="realmModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>🧭 광활한 8대 신화 대륙 & 사냥터 (Lv.1 ~ Lv.100)</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="realmList"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="dexModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>📖 그리스·신화 100대 몬스터 생태 도감 (상성·등급 체계)</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body">
+      <p style="margin-bottom:8px; color:#cbd5e1;">일반(60종) · 정예(25종) · 신화군주(15종)와 별개로, 전 대륙에 오직 1개체만 존재하는 <b>[유일 신수 8종]</b>은 거대한 황금·자홍빛 오라와 3중 패턴을 지니며 체력 <b>25% 이하</b>일 때만 봉인 포획이 가능합니다.</p>
+      <div class="grid-list" id="dexGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="forgeModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>⚒️ 스타포스 장비 & 수호 골렘·신수 코어 제련 (+1 ~ +25강)</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="forgeBody"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="kingdomModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>🏛️ 왕국 영지 시설 & 보급 마차 관리</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="kingdomBody"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="warModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>👑 25개 자생 AI 왕국 실시간 외교 · 동맹 · 배신 · 침략</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="warBody"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="guideModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>🦉 아테나의 전략 가이드 & 진행도 백업</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body">
+      <div style="background:#0f172a; padding:10px; border-radius:10px; margin-bottom:10px;">
+        <b style="color:#fde047;">1. 긴장감 넘치는 생존·침공·붉은 달 시스템 (v45)</b><br>
+        · <b>낮/밤/붉은 달(Blood Moon) 주기:</b> 밤과 붉은 달이 뜨면 야생 몬스터들이 흉포해져 선제 추격 범위와 공격력이 상승합니다.<br>
+        · <b>카운트다운 성문 침공 & AI 야습:</b> 주기적으로 침공 타이머가 0이 되면 적대 왕국이나 마수 군단이 성문을 기습합니다. 성벽이 무너지면 자원을 약탈당합니다!<br><br>
+        <b style="color:#fde047;">2. 전 세계 단 1마리뿐인 [8대 유일 신수]</b><br>
+        각 대륙에는 오직 1마리만 존재하는 전설의 <b>유일 신수(Unique Apex)</b>가 거대한 이중 회전 오라를 뿜으며 배회합니다. AI 왕국 군주들도 이 신수를 노리고 이동하므로, 체력을 <b>25% 이하</b>로 깎아 먼저 포획하면 압도적인 패권을 쥘 수 있습니다.<br><br>
+        <span id="spriteStatusText" style="color:#86efac;">에셋 로딩 확인 중...</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-pill btn-green" onclick="saveGame()">💾 브라우저 저장</button>
+        <button class="btn-pill btn-gold" onclick="exportSave()">📤 코드 복사</button>
+        <button class="btn-pill" onclick="importSave()">📥 코드 불러오기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const miniCanvas = document.getElementById('minimapCanvas');
+const mctx = miniCanvas.getContext('2d');
+
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+let CAM_ZOOM = 0.85;
+let screenShake = 0;
+
+function updateViewport() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  CAM_ZOOM = Math.max(0.56, Math.min(0.95, Math.min(W / 1080, H / 720)));
+}
+updateViewport();
+window.addEventListener('resize', updateViewport);
+
+// ==========================================
+// 1. 전 에셋 스프라이트 로더
+// ==========================================
+const SPRITES = {};
+const SPRITE_FILES = [
+  { key: 'hero_sheet', src: 'hero_sheet.png', chroma: 'none' },
+  { key: 'golem_sheet', src: 'golem_sheet.png', chroma: 'none' },
+  { key: 'citizens_sheet', src: 'citizens_sheet.png', chroma: 'none' },
+  { key: 'hero_prince', src: 'hero_prince.png', chroma: 'none' },
+  { key: 'pet_golem', src: 'pet_golem.png', chroma: 'none' },
+  { key: 'castle', src: 'castle_keep.png', chroma: 'none' },
+  { key: 'wagon', src: 'supply_wagon.png', chroma: 'none' },
+  { key: 'boss', src: 'boss_warlord.png', chroma: 'none' },
+  { key: 'oni', src: 'mob_oni.png', chroma: 'none' },
+  { key: 'minotaur', src: 'mob_minotaur.png', chroma: 'none' },
+  { key: 'monsters_all', src: 'sheet_monsters_all.png', chroma: 'green' },
+  { key: 'monsters_blue', src: 'sheet_monsters_blue.png', chroma: 'blue' },
+  { key: 'dragons', src: 'sheet_dragons.png', chroma: 'none' },
+  { key: 'map_tiles', src: 'map_tiles_sheet.png', chroma: 'none' },
+  { key: 'map_props', src: 'map_props_sheet.png', chroma: 'white' }
+];
+
+let loadedSheetCount = 0;
+function loadAllSprites() {
+  SPRITE_FILES.forEach(item => {
+    const img = new Image();
+    img.crossOrigin = 'Anonymous';
+    img.onload = () => {
+      if (item.chroma === 'none') {
+        SPRITES[item.key] = img;
+      } else {
+        try {
+          const off = document.createElement('canvas');
+          off.width = img.width; off.height = img.height;
+          const octx = off.getContext('2d');
+          octx.drawImage(img, 0, 0);
+          const idata = octx.getImageData(0, 0, off.width, off.height);
+          const d = idata.data;
+          if (item.chroma === 'white') {
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i], g = d[i+1], b = d[i+2];
+              if (r > 242 && g > 242 && b > 242) d[i+3] = 0;
+            }
+          } else {
+            const r0 = d[0], g0 = d[1], b0 = d[2];
+            for (let i = 0; i < d.length; i += 4) {
+              const r = d[i], g = d[i+1], b = d[i+2];
+              if (Math.abs(r - r0) < 42 && Math.abs(g - g0) < 42 && Math.abs(b - b0) < 42) d[i+3] = 0;
+            }
+          }
+          octx.putImageData(idata, 0, 0);
+          SPRITES[item.key] = off;
+        } catch (e) {
+          SPRITES[item.key] = img;
+        }
+      }
+      loadedSheetCount++;
+      updateSpriteStatus();
+    };
+    img.onerror = () => { updateSpriteStatus(); };
+    img.src = item.src;
+  });
+}
+function updateSpriteStatus() {
+  const el = document.getElementById('spriteStatusText');
+  if (el) el.textContent = `연동된 고화질 스프라이트 에셋: ${loadedSheetCount} / ${SPRITE_FILES.length}개 활성화됨`;
+}
+loadAllSprites();
+
+// ==========================================
+// 2. 광활한 8대 그리스-로마 신화 대륙 & 장기 성장 밸런스
+// ==========================================
+const WORLD_HALF = 6500;
+const REALMS = [
+  { id: 0, name: '아르카디아 목가 초원', minLv: 1, maxLv: 10, bg: '#5a8f49', grid: '#4e7f3f', tileCol: 1, tileRow: 0, color: '#4ade80', prop: '🏛️', desc: '초원 사티로스와 케라톱스 서식지 · 입문 대륙', cx: 0, cy: 2300, radius: 1650 },
+  { id: 1, name: '네메아 황금 수림', minLv: 11, maxLv: 20, bg: '#3e6b48', grid: '#33593c', tileCol: 2, tileRow: 0, color: '#34d399', prop: '🌲', desc: '헤라클레스 수련 숲 · 켄타우로스와 사자수 영역', cx: 3400, cy: 2100, radius: 1700 },
+  { id: 2, name: '에게해 포세이돈 군도', minLv: 21, maxLv: 35, bg: '#3b748c', grid: '#2f6075', tileCol: 0, tileRow: 1, color: '#38bdf8', prop: '⚓', desc: '크레타 미궁 해안 · 미노타우로스와 해룡 출몰', cx: -3400, cy: 2100, radius: 1700 },
+  { id: 3, name: '델포이 황혼 신탁협곡', minLv: 36, maxLv: 50, bg: '#5e496e', grid: '#4d3b5c', tileCol: 1, tileRow: 1, color: '#c084fc', prop: '⛩️', desc: '신탁 협곡 · 메두사 고르곤과 홍련 오니의 소굴', cx: 4300, cy: -800, radius: 1750 },
+  { id: 4, name: '히페르보레아 만년설원', minLv: 51, maxLv: 65, bg: '#6c8ea8', grid: '#5b7b94', tileCol: 2, tileRow: 1, color: '#bae6fd', prop: '❄️', desc: '북풍 빙하 설원 · 빙결 티탄과 만년설 거수', cx: -4300, cy: -800, radius: 1750 },
+  { id: 5, name: '타르타로스 하데스 심연', minLv: 66, maxLv: 80, bg: '#47363b', grid: '#38292e', tileCol: 3, tileRow: 1, color: '#f87171', prop: '🔥', desc: '명계 심연 · 케르베로스와 지옥 군단장의 땅', cx: 3200, cy: -3800, radius: 1750 },
+  { id: 6, name: '에트나 화산 티폰화구', minLv: 81, maxLv: 95, bg: '#6e3b2e', grid: '#592e23', tileCol: 3, tileRow: 1, color: '#fb923c', prop: '🌋', desc: '대장장이 신의 화구 · 산맥급 화산 고룡 서식', cx: -3200, cy: -3800, radius: 1750 },
+  { id: 7, name: '올림푸스 천공 주신전', minLv: 96, maxLv: 100, bg: '#786c48', grid: '#635838', tileCol: 3, tileRow: 0, color: '#fde047', prop: '⚡', desc: '신들의 정상 · 12주신과 최고신 제우스 최종 결전지', cx: 0, cy: -4700, radius: 1850 }
+];
+
+const LANDMARKS = [];
+// 왕국 성역 외곽(반경 520~850)에도 웅장한 참나무·사이프러스·대리석 열주 배치
+for (let k = 0; k < 14; k++) {
+  const ang = (k / 14) * Math.PI * 2 + 0.25;
+  const dist = 560 + (k % 3) * 105;
+  const pChoice = k % 4 === 0 ? [3, 2] : k % 2 === 0 ? [1, 1] : [2, 1];
+  LANDMARKS.push({
+    x: Math.cos(ang) * dist,
+    y: Math.sin(ang) * dist,
+    propCol: pChoice[0],
+    propRow: pChoice[1],
+    scale: k % 4 === 0 ? 1.15 : 1.0,
+    icon: '🌳',
+    label: ''
+  });
+}
+REALMS.forEach(r => {
+  for (let i = 0; i < 28; i++) {
+    const ang = (i / 28) * Math.PI * 2 + r.id * 0.7;
+    const dist = 250 + ((i * 223) % (r.radius - 280));
+    let pCol = 1, pRow = 1, sc = 1.05;
+    if (i % 7 === 0) { pCol = 0; pRow = 1; sc = 1.3; } // 원형 대리석 태양 신전
+    else if (i % 7 === 1) { pCol = 3; pRow = 2; sc = 1.15; } // 고대 대리석 열주 유적
+    else if (i % 7 === 2 && r.id === 2) { pCol = 3; pRow = 0; sc = 1.25; } // 이끼 낀 아치 돌다리
+    else if (i % 3 === 0) { pCol = 1; pRow = 1; sc = 1.05; } // 고목 참나무
+    else if (i % 3 === 1) { pCol = 2; pRow = 1; sc = 1.0; } // 지중해 사이프러스
+    else { pCol = 3; pRow = 1; sc = 0.95; } // 이끼 바위와 야생화
+    LANDMARKS.push({
+      x: r.cx + Math.cos(ang) * dist,
+      y: r.cy + Math.sin(ang) * dist,
+      propCol: pCol,
+      propRow: pRow,
+      scale: sc,
+      icon: r.prop,
+      label: i % 7 === 0 ? `${r.name} 성소` : ''
+    });
+  }
+});
+
+// ==========================================
+// 3. 전 세계 단 1마리뿐인 [8대 유일 신수 (Unique Apex Beasts)] 정의
+// ==========================================
+// 각 대륙에 1개체만 존재하며, 전용 오라 색상(auraColor), 특수 패시브, 높은 포획 난이도(HP 25% 이하)를 가짐!
+const UNIQUE_APEX_DEFS = [
+  { uid: 'apex_0', realmId: 0, lv: 12, name: '🌟 [유일] 황금양피의 크리소말로스', title: '아르카디아 수호성수', auraColor: '#facc15', auraInner: '#fef08a', singleSprite: null, sheet: 'monsters_all', col: 1, row: 0, scale: 1.75, hpMult: 8.5, atkMult: 2.3, passive: '아군 전체 다이아/자원 획득량 +35%' },
+  { uid: 'apex_1', realmId: 1, lv: 24, name: '🌟 [유일] 불멸의 네메아 황금사자', title: '강철가죽의 백수왕', auraColor: '#f97316', auraInner: '#fed7aa', singleSprite: null, sheet: 'monsters_all', col: 2, row: 0, scale: 1.95, hpMult: 9.0, atkMult: 2.5, passive: '선봉 부대 방어력 및 피해 흡수 +25%' },
+  { uid: 'apex_2', realmId: 2, lv: 38, name: '🌟 [유일] 미궁의 패왕 아스테리오스', title: '크레타 진홍 미노타우로스', auraColor: '#ef4444', auraInner: '#fecaca', singleSprite: 'minotaur', sheet: 'monsters_all', col: 0, row: 0, scale: 2.15, hpMult: 9.5, atkMult: 2.7, passive: '선봉 돌격 치명타 피해 +60%' },
+  { uid: 'apex_3', realmId: 3, lv: 52, name: '🌟 [유일] 심연의 아수라 귀왕 오니', title: '플레게톤 진홍 대장군', auraColor: '#ec4899', auraInner: '#fbcfe8', singleSprite: 'oni', sheet: 'monsters_all', col: 0, row: 0, scale: 2.25, hpMult: 10.0, atkMult: 2.8, passive: '적 방어력 40% 관통 및 맹공' },
+  { uid: 'apex_4', realmId: 4, lv: 66, name: '🌟 [유일] 만년빙하의 크리오스 거신', title: '북풍의 절대영도 타이탄', auraColor: '#38bdf8', auraInner: '#bae6fd', singleSprite: null, sheet: 'monsters_blue', col: 2, row: 2, scale: 2.35, hpMult: 10.5, atkMult: 2.9, passive: '피격 적 이동/공격 속도 35% 빙결 둔화' },
+  { uid: 'apex_5', realmId: 5, lv: 80, name: '🌟 [유일] 지옥문 수호신 케르베로스', title: '하데스의 삼두 명계마수', auraColor: '#a855f7', auraInner: '#e9d5ff', singleSprite: 'boss', sheet: 'monsters_all', col: 0, row: 0, scale: 2.45, hpMult: 11.0, atkMult: 3.1, passive: '공격 시 3연속 명계 화염 추가타' },
+  { uid: 'apex_6', realmId: 6, lv: 92, name: '🌟 [유일] 백두화산의 괴수왕 티폰', title: '신들의 천적 · 초대형 마룡', auraColor: '#dc2626', auraInner: '#fde047', singleSprite: null, sheet: 'dragons', col: 0, row: 0, scale: 2.75, hpMult: 12.0, atkMult: 3.3, passive: '광역 화산 폭발 충격파 상시 발동' },
+  { uid: 'apex_7', realmId: 7, lv: 100, name: '🌟 [유일] 태초의 창세신룡 우라노스', title: '올림푸스 최강의 유일신수', auraColor: '#fde047', auraInner: '#ffffff', singleSprite: null, sheet: 'dragons', col: 2, row: 0, scale: 2.95, hpMult: 13.5, atkMult: 3.6, passive: '천공의 뇌전 심판 · 전 능력치 +50%' }
+];
+
+// ==========================================
+// 4. 그리스-로마 신화 세계관 100종 몬스터 (일반 / 정예 / 신화군주 체계)
+// ==========================================
+const MYTH_MONSTER_NAMES = [
+  '아르카디아 풀슬라임','초원 케라톱스 유생','갈기 아르카디아 들말','올리브 애벌레','판의 호박 사티로스','청동 투구 스카라베','뿔토끼 님프수','단검 님프 고블린','아폴론 독침 말벌','밤의 박쥐 하피',
+  '네메아 숲 도깨비','헤르메스 바위 이정표','아르테미스 은여우','청동 방패 호플리테스','피톤 초원독사','질풍 그리폰 유생','데메테르 꽃정령','철퇴 켄타우로스','타나토스 해골사신','페가수스 천마',
+  '에게해 트리톤 해룡','스킬라 심해아귀','크레타 미노타우로스','쌍뿔 카리브디스','아틀라스 성벽거인','포세이돈 뇌전개구리','철갑 에리만토스','불꽃 하피 폭격수','콜로세움 검투괴수','하데스 지옥불마',
+  '플레게톤 홍련오니','흑익 에리니에스','삼단 티탄 토템','북풍 보레아스 전사','역병 스팀팔로스','키메라 화염비룡','자화 메두사 여왕룡','수정 오레아스 골렘','황금 미다스 두꺼비','아레스 광폭버서커',
+  '히페르보레아 설인','코키토스 빙하해룡','만년설 맘모스 거수','백호 아폴론 신수','청룡 오케아노스','빙결 크리오스 거인','설산 뿔 키메라','구미호 신살의 아테나스','영산 해태 수호수','은빛 우라노스룡',
+  '타르타로스 케르베로스','스틱스 철퇴게','명계 암흑 하데스기사','레르나 구두사 히드라','카론 대낫 사신','심연 헤카톤케이르','폭군 디아블로스 티탄','암흑 에레보스룡','불멸 피닉스 성조','타르타로스 마왕장군',
+  '에트나 화산고룡','마그마 쇄룡 베히모스','천공 아이올로스 고룡','심해 레비아탄 장사룡','태고 가이아 암반거수','황금 라돈 수호룡','적염 파멸 퓌르비룡','대지 엔켈라두스 거신','창공 아스트라페 고룡','티폰 용암 군주드래곤',
+  '아레스의 전쟁 전차수','헤파이스토스 청동탈로스','아르테미스 은빛 사슴신','아폴론 태양 네메아사자','헤르메스 황금 그리폰','디오니소스 광란 표범수','데메테르 대지 세계수','헤라 공작 천공수','아테나 지혜 부엉이신','포세이돈 심해 크라켄',
+  '하데스 명계 삼두케르베로스','티탄 크로노스 시간거신','기간테스 산맥 파괴신','티폰 백두 화산사룡','에키드나 만마의 여왕','히페리온 태양 티탄거신','오케아노스 대양 고룡신','아틀라스 천공 지탱거신','프로메테우스 업화 불사조','제우스의 뇌전 황금독수리',
+  '태초 카오스의 혼돈수','신화 창세 우라노스백룡','삼계 파멸 크로노스마룡','올림푸스 12주신 근위장','천상 케라우노스 번개거신','영원불멸 아프로디테 황금룡','신살의 타르타로스 군주','천공의 제우스 뇌전 화신','태초의 올림푸스 주신왕','신화 패권: 최고신 제우스'
+];
+
+const MONSTERS_100 = [];
+for (let i = 0; i < 100; i++) {
+  const lv = i + 1;
+  let sheet = 'monsters_all', col = i % 10, row = Math.floor(i / 10), singleSprite = null;
+  if (lv === 23) singleSprite = 'minotaur';
+  else if (lv === 31) singleSprite = 'oni';
+  else if (lv === 60 || lv === 94) singleSprite = 'boss';
+  else if (i >= 46 && i < 61) {
+    sheet = 'monsters_blue';
+    const idx = i - 46;
+    col = idx % 5; row = Math.floor(idx / 5);
+  } else if (i >= 61) {
+    sheet = 'dragons';
+    const idx = i - 61;
+    col = idx % 6; row = Math.floor(idx / 6);
+  }
+
+  // 구간별(10레벨 단위) '명품(Ace)' 개체 & 중간 체급(Lv.48) '신살잠재(Godslayer)' 개체 부여!
+  const ACE_LEVELS = new Set([7, 16, 23, 31, 38, 45, 56, 64, 73, 84, 92]);
+  const isGodslayer = (lv === 48); // 중간 체급이지만 성장 잠재력이 신에 대항할 수준으로 개방되는 전설의 개체
+  const isAce = ACE_LEVELS.has(lv);
+
+  const tier = isGodslayer ? '신살잠재' : (lv % 10 === 0 ? '신화군주' : isAce ? '구간명품' : lv % 5 === 0 ? '정예' : '일반');
+  const tierMult = isGodslayer ? 2.15 : (tier === '신화군주' ? 2.4 : isAce ? 1.48 : tier === '정예' ? 1.55 : 1.0);
+  const atkMult = isGodslayer ? 1.95 : (tier === '신화군주' ? 1.45 : isAce ? 1.52 : tier === '정예' ? 1.2 : 1.0);
+  const growthFactor = isGodslayer ? 1.45 : isAce ? 1.24 : 1.0; // 포획 후 동행 시 군주 레벨·강화에 비례해 폭발적으로 성장하는 잠재력 배수!
+
+  const scale = (lv <= 25 ? 0.94 : lv <= 60 ? 1.28 : lv <= 85 ? 1.68 : 2.15) * (isGodslayer ? 1.22 : tier === '신화군주' ? 1.25 : isAce ? 1.12 : tier === '정예' ? 1.12 : 1.0);
+  const maxHp = Math.floor(140 * Math.pow(1.084, lv - 1) * tierMult);
+  const atk = Math.floor(16 * Math.pow(1.073, lv - 1) * atkMult);
+  const def = Math.floor(5 * Math.pow(1.068, lv - 1) * tierMult);
+
+  let trait = '';
+  if (isGodslayer) trait = '🔥 [신살 각성] 신화군주·제우스 상대로 공격력 3.2배 폭증 & 군주 레벨 비례 초성장!';
+  else if (isAce) trait = '💎 [구간 명품] 동체급 최상위 공격 속도·치명타 & 높은 성장 잠재력';
+  else if (tier === '신화군주') trait = '👑 [대륙 군주] 압도적 체급과 광역 위압감';
+  else if (tier === '정예') trait = '⚔️ [정예 개체] 일반 개체보다 55% 강한 전투력';
+
+  MONSTERS_100.push({
+    id: i, lv, tier, isAce, isGodslayer, growthFactor, trait, name: MYTH_MONSTER_NAMES[i],
+    sheet, col, row, singleSprite, scale, maxHp, atk, def,
+    exp: Math.floor(24 * Math.pow(1.062, lv - 1) * tierMult),
+    gem: Math.max(3, Math.floor(lv * 1.3 * tierMult)),
+    hue: (i * 37) % 360
+  });
+}
+
+// ==========================================
+// 5. 그리스-로마 신화 30종 돌발 이벤트
+// ==========================================
+const MYTH_EVENTS = [
+  {
+    title: '⚡ 제우스의 황금 번개 시련',
+    desc: '올림푸스의 독수리가 제우스의 번개 깃털을 떨어뜨렸습니다. 선봉 신수들에게 벼락의 힘을 부여하겠습니까?',
+    choices: [
+      { label: '⚡ 선봉 신수·골렘 공격력 강화 (골렘 공격력 +15, 다이아 +90)', fn: () => { state.golemAtk += 15; state.gem += 90; return '선봉 부대에 제우스의 번개가 깃들었습니다! 골렘 공격력 +15, 💎 +90'; } },
+      { label: '🛡️ 수호 골렘 룬 코어 증폭 (골렘 최대체력 +400)', fn: () => { state.golemMaxHp += 400; state.golemHp = state.golemMaxHp; return '수호 골렘이 번개를 흡수해 최대 체력 +400!'; } }
+    ]
+  },
+  {
+    title: '🦉 아테나의 지혜의 올리브 나무',
+    desc: '지혜의 여신 아테나가 황금 올리브 가지를 내밀며 왕국 경영과 전술을 조언합니다.',
+    choices: [
+      { label: '📖 신화 전술서 해독 (경험치 +200, 레벨업 도약)', fn: () => { state.exp += 200; checkLevelUp(); return '아테나의 병법을 깨우쳐 경험치 +200을 획득했습니다!'; } },
+      { label: '🏛️ 왕국 자원 증산 기술 (목재·석재·식량 각 +180)', fn: () => { state.wood += 180; state.stone += 180; state.meat += 180; return '왕국 생산력이 크게 올랐습니다! 모든 자원 +180!'; } }
+    ]
+  },
+  {
+    title: '📦 판도라의 황금 상자 발견',
+    desc: '봉인된 고대 상자에서 기묘한 빛이 새어 나옵니다. 바닥에는 "희망"이 빛나고 있습니다.',
+    choices: [
+      { label: '🔓 상자를 연다 (다이아 +250 또는 신화 시련 몬스터 출현)', fn: () => {
+        if (Math.random() < 0.65) { state.gem += 250; return '상자 속의 희망이 빛나며 다이아 +250을 얻었습니다!'; }
+        spawnMythAmbush('판도라의 그림자 키메라', state.lv + 3);
+        return '상자에서 저주받은 키메라가 나타났습니다! 선봉 부대가 교전을 시작합니다!';
+      }},
+      { label: '🙏 신전에 봉헌한다 (다이아 +100, 전체 체력 회복)', fn: () => { state.gem += 100; state.hp = state.maxHp; state.golemHp = state.golemMaxHp; return '신들의 축복으로 부대 체력이 모두 회복되고 💎 +100 획득!'; } }
+    ]
+  },
+  {
+    title: '🐍 메두사의 석화 시선 조우',
+    desc: '신전 폐허 뒤에서 고르곤 메두사의 뱀 머리카락이 꿈틀거립니다!',
+    choices: [
+      { label: '🪞 청동 거울 방패로 반사한다 (다이아 +150, 방어력 +3)', fn: () => { state.def += 3; state.gem += 150; return '방패 반사로 메두사를 제압하고 방어력 +3, 💎 +150!'; } },
+      { label: '🗿 돌로 된 수호 골렘이 선봉 돌진 (석재 +280)', fn: () => { state.stone += 280; return '돌의 심장을 지닌 골렘에게 석화는 통하지 않습니다! 석재 +280!'; } }
+    ]
+  },
+  {
+    title: '💀 하데스의 저승 동전(오볼로스) 거래',
+    desc: '명계의 왕 하데스가 검은 전차를 타고 나타나 비밀 거래를 제안합니다.',
+    choices: [
+      { label: '🪙 골렘 방패 에너지 25%를 바치고 명계 보물 획득 (다이아 +280)', fn: () => { state.golemHp = Math.max(100, Math.floor(state.golemHp * 0.75)); state.gem += 280; return '하데스가 만족하며 다이아 +280을 하사했습니다!'; } },
+      { label: '⚔️ 명계 수호병과 결투 (경험치 +240)', fn: () => { spawnMythAmbush('하데스의 명계 기병', state.lv + 2); state.exp += 240; checkLevelUp(); return '명계 기병이 소환되었습니다! 선봉 신수들이 돌격합니다!'; } }
+    ]
+  }
+];
+
+const EXTRA_MYTHS = [
+  ['🌊 포세이돈의 삼지창 축복', '바다의 신 포세이돈이 해안 원정대에 파도의 가호를 내립니다.', '다이아 +140, 식량 +250', () => { state.gem += 140; state.meat += 250; }],
+  ['🪽 이카로스의 태양 깃털', '하늘에서 떨어진 황금 밀랍 날개에서 태양의 마력을 흡수합니다.', '경험치 +180, 다이아 +110', () => { state.exp += 180; state.gem += 110; checkLevelUp(); }],
+  ['🍷 디오니소스의 넥타르 연회', '축제의 신이 건넨 신들의 포도주로 부대 전체가 활력을 되찾습니다.', '군주·골렘 체력 100% 초회복', () => { state.hp = state.maxHp; state.golemHp = state.golemMaxHp; }],
+  ['🏹 아르테미스의 달빛 화살', '사냥의 여신이 주변 야생 신수들을 포획하기 쉽게 약화시켰습니다!', '주변 몬스터 체력 45%로 약화 + 💎120', () => { enemies.forEach(e => { if (!e.isBossInvasion && !e.isUniqueApex) e.hp = Math.max(1, Math.floor(e.hp * 0.45)); }); state.gem += 120; }],
+  ['🔨 헤파이스토스의 용암 모루', '대장장이 신이 선봉 부대의 무구를 1단계 무료 제련해 줍니다!', '스타포스 +1성 즉시 상승!', () => { state.star = Math.min(25, state.star + 1); state.atk += 15; state.golemAtk += 25; }],
+  ['☀️ 아폴론의 황금 리라', '태양신의 음악이 왕국 성역의 사기를 드높입니다.', '💎 +150, 공격력 +6', () => { state.gem += 150; state.atk += 6; }],
+  ['👟 헤르메스의 비밀 교역단', '전령신이 타 대륙의 희귀 보급품을 즉시 조달했습니다.', '목재·석재·식량 각 +200', () => { state.wood += 200; state.stone += 200; state.meat += 200; }],
+  ['⚔️ 아레스의 투기장 시험', '전쟁의 신이 보낸 정예 투사가 선봉 골렘에게 도전장을 내밉니다.', '정예 투사 출현 + 💎190', () => { spawnMythAmbush('아레스의 황금 투사', state.lv + 2); state.gem += 190; }],
+  ['🌾 데메테르의 대지 풍요', '대지의 여신이 왕국 영토에 황금 수확을 선물합니다.', '식량 +450, 최대체력 +50', () => { state.meat += 450; state.maxHp += 50; state.hp = state.maxHp; }],
+  ['🦚 헤라의 왕실 위엄', '올림푸스 여왕이 왕세자의 패권 도전을 축복합니다.', '💎 +220, 골렘 공격력 +12', () => { state.gem += 220; state.golemAtk += 12; }],
+  ['🔥 프로메테우스의 성화', '꺼지지 않는 불꽃이 수호 골렘의 룬을 뜨겁게 달굽니다.', '골렘 공격력 +20, 경험치 +160', () => { state.golemAtk += 20; state.exp += 160; checkLevelUp(); }],
+  ['🧶 아리아드네의 미궁 보물', '미궁의 실타래가 숨겨진 황금 보물고로 안내합니다.', '💎 +180, 석재 +180', () => { state.gem += 180; state.stone += 180; }],
+  ['🦁 네메아의 황금 사자', '강철 가죽의 사자가 나타나 선봉 신수들과 격돌합니다!', '네메아 사자 출현 + 방어력 +4', () => { spawnMythAmbush('네메아의 황금 사자', state.lv + 3); state.def += 4; }],
+  ['🐍 레르나의 히드라 습격', '늪지대의 다두사 히드라가 기습해 옵니다!', '히드라 출현 + 경험치 +220', () => { spawnMythAmbush('레르나의 히드라', state.lv + 3); state.exp += 220; checkLevelUp(); }],
+  ['🐎 트로이의 거대 목마', '목마 내부에서 고대 왕국의 군자금이 쏟아집니다!', '목재 +380, 💎 +150', () => { state.wood += 380; state.gem += 150; }],
+  ['🍎 헤스페리데스의 황금 사과', '불멸의 황금 사과를 먹고 부대 능력이 영구 상승합니다.', '최대체력 +70, 전체 회복', () => { state.maxHp += 70; state.hp = state.maxHp; state.golemHp = state.golemMaxHp; }],
+  ['🏹 헤라클레스 12과업 석비', '영웅의 석비에서 선봉 돌파 전술을 터득했습니다.', '골렘 공격력 +18, 공격력 +8', () => { state.golemAtk += 18; state.atk += 8; }],
+  ['🎶 오르페우스의 리라 선율', '신비로운 연주에 야생 신수들이 온순해져 포획이 쉬워집니다.', '주변 몬스터 체력 40% 약화 + 💎110', () => { enemies.forEach(e => { if (!e.isBossInvasion && !e.isUniqueApex) e.hp = Math.max(1, Math.floor(e.hp * 0.4)); }); state.gem += 110; }],
+  ['👁️ 키클롭스의 번개 대장간', '거인 대장장이가 수호 골렘의 주먹을 강화해 주었습니다.', '💎 +170, 골렘 최대체력 +350', () => { state.gem += 170; state.golemMaxHp += 350; state.golemHp = state.golemMaxHp; }],
+  ['👑 카오스 태초의 균열', '태초의 별빛 균열에서 막대한 신화 에너지가 흘러나옵니다.', '💎 +320, 즉시 레벨업 도약', () => { state.gem += 320; state.exp += state.maxExp; checkLevelUp(); }]
+];
+
+EXTRA_MYTHS.forEach(([title, desc, rewardTxt, action]) => {
+  MYTH_EVENTS.push({
+    title, desc,
+    choices: [
+      { label: `✨ 신화의 인도를 받아들인다 (${rewardTxt})`, fn: () => { action(); return `${title} 완료! (${rewardTxt})`; } },
+      { label: '🙏 정중히 기도를 올리고 축복만 받는다 (💎 +85, 체력 회복)', fn: () => { state.gem += 85; state.hp = state.maxHp; state.golemHp = state.golemMaxHp; return '신들의 가호로 부대가 회복되고 💎 +85 획득!'; } }
+    ]
+  });
+});
+
+function spawnMythAmbush(customName, targetLv) {
+  const idx = Math.min(99, Math.max(0, targetLv - 1));
+  const proto = MONSTERS_100[idx];
+  enemies.push({
+    uid: 'myth_' + Date.now() + Math.random(),
+    proto: { ...proto, name: `[신화시련] ${customName}`, scale: 1.65, maxHp: Math.floor(proto.maxHp * 1.8), gem: proto.gem * 3, exp: proto.exp * 2 },
+    hp: Math.floor(proto.maxHp * 1.8), maxHp: Math.floor(proto.maxHp * 1.8),
+    x: state.hero.x + 130, y: state.hero.y + 40,
+    homeX: state.hero.x + 130, homeY: state.hero.y + 40,
+    wanderAng: 0, wanderTimer: 1, animPhase: 0, flip: true, hitFlash: 0, lunge: 0,
+    atkTimer: 0, isBossInvasion: false
+  });
+}
+
+// ==========================================
+// 6. 게임 상태 · 낮/밤/붉은 달 주기 · 침공 타이머 · 25 AI 왕국
+// ==========================================
+const RIVAL_DEFS = [
+  ['아테네 연방', 4, '#60a5fa', -1600, 1200],
+  ['스파르타 군단', 8, '#f87171', 1600, 1200],
+  ['테베 왕국', 12, '#a78bfa', -1800, -900],
+  ['코린토스 상단', 16, '#fbbf24', 1800, -900],
+  ['트로이 성채', 20, '#fb923c', 0, 3600],
+  ['미케네 청동국', 24, '#34d399', 2600, 3100],
+  ['크레타 미궁국', 28, '#38bdf8', -2600, 3100],
+  ['델포이 신탁국', 32, '#c084fc', 3600, 600],
+  ['아르고스 왕국', 36, '#4ade80', -3600, 600],
+  ['마케도니아 제국', 40, '#f43f5e', 4600, 1600],
+  ['로도스 거신국', 44, '#facc15', -4600, 1600],
+  ['아르카디아 목국', 48, '#86efac', 1400, 4400],
+  ['올림피아 성국', 52, '#fde047', -1400, 4400],
+  ['에페소스 상국', 56, '#2dd4bf', 4800, -2100],
+  ['밀레토스 해국', 60, '#67e8f9', -4800, -2100],
+  ['페르가몬 왕조', 64, '#fda4af', 2400, -2200],
+  ['트라키아 기마국', 68, '#fdba74', -2400, -2200],
+  ['테살리아 마국', 72, '#d8b4fe', 3900, -3100],
+  ['이타카 해상국', 76, '#7dd3fc', -3900, -3100],
+  ['낙소스 포도국', 80, '#bef264', 1800, -5100],
+  ['타르타로스 군단', 84, '#ef4444', 4200, -4700],
+  ['하데스 명계국', 88, '#94a3b8', -4200, -4700],
+  ['포세이돈 해국', 92, '#0284c7', -1800, -5100],
+  ['아레스 전쟁국', 96, '#dc2626', 2500, -5600],
+  ['올림푸스 근위대', 100, '#eab308', -2500, -5600]
+];
+
+const state = {
+  lv: 1, exp: 0, maxExp: 140,
+  hp: 180, maxHp: 180,
+  atk: 32, def: 8,
+  star: 0,
+  gem: 600, wood: 250, stone: 200, meat: 200,
+  golemHp: 1200, golemMaxHp: 1200, golemAtk: 56,
+  hero: { x: 0, y: 135, tx: 0, ty: 135, dir: 0, frame: 0, animT: 0, atkAnim: 0, flip: false, moving: false },
+  golem: { x: -55, y: 80, dir: 0, frame: 0, animT: 0, atkAnim: 0, flip: false, moving: false },
+  prestige: 100, // 위상 수치 (히든보스 토벌·왕국 정복·유일신수 봉인으로 상승 -> 전 부대 공격/방어/포획률/조공 증폭!)
+  companions: [MONSTERS_100[1]], // 최대 4마리 정예 선봉 편대!
+  companionPos: [{ x: 55, y: 85, animPhase: 0, flip: false, lunge: 0 }],
+  captured: { 1: 1 },
+  uniqueOwners: {},
+  hiddenCleared: {}, // 32개 히든 던전 정복 여부
+  activeDungeon: null, // 현재 진입한 히든 던전 내부 인스턴스
+  eventsCleared: {},
+  autoHunt: false,
+  minimapOpen: true,
+  topCollapsed: false,
+  activeRealm: 0,
+  dayCount: 1,
+  timeOfDay: 0, // 0~120초 주기 (0~60 낮, 60~95 밤, 95~120 붉은 달)
+  nextSiegeCountdown: 95,
+  gateHp: 5000, gateMaxHp: 5000,
+  invasionActive: false,
+  facilities: [
+    { id: 'sawmill', name: '제재소', lv: 1, x: -270, y: -90, res: 'wood', icon: '🪵' },
+    { id: 'quarry', name: '채석장', lv: 1, x: -270, y: -230, res: 'stone', icon: '🪨' },
+    { id: 'kitchen', name: '야외 주방', lv: 1, x: 270, y: -110, res: 'meat', icon: '🍖' },
+    { id: 'barracks', name: '왕실 훈련장', lv: 1, x: -260, y: 95, res: 'atk', icon: '🎯' }
+  ],
+  rivals: RIVAL_DEFS.map(([name, baseLv, color, bx, by], idx) => ({
+    id: idx + 1,
+    name,
+    lv: baseLv,
+    power: baseLv * 450,
+    castleHp: Math.floor(1800 * Math.pow(1.065, baseLv)),
+    castleMaxHp: Math.floor(1800 * Math.pow(1.065, baseLv)),
+    gold: baseLv * 120,
+    color,
+    baseX: bx, baseY: by,
+    x: bx, y: by,
+    tx: bx + 200, ty: by + 150,
+    relation: idx < 2 ? 'ally' : 'neutral',
+    trust: idx < 2 ? 75 : 40
+  })),
+  zeusDefeated: false
+};
+
+const CITIZENS = [
+  { role: '벌목꾼', row: 0, colBase: 0, x: -250, y: -60, ax: -250, ay: -60, bx: -140, by: -30, toB: true, spd: 38, frame: 0, t: 0, flip: false },
+  { role: '벌목꾼', row: 0, colBase: 0, x: -180, y: -120, ax: -290, ay: -110, bx: -190, by: -50, toB: false, spd: 34, frame: 1, t: 0.3, flip: true },
+  { role: '광부', row: 0, colBase: 2, x: -250, y: -210, ax: -260, ay: -210, bx: -160, by: -180, toB: true, spd: 32, frame: 0, t: 0.1, flip: false },
+  { role: '광부', row: 0, colBase: 2, x: -200, y: -260, ax: -310, ay: -240, bx: -210, by: -260, toB: false, spd: 36, frame: 1, t: 0.4, flip: true },
+  { role: '근위병', row: 1, colBase: 0, x: -120, y: 290, ax: -320, ay: 310, bx: 320, by: 310, toB: true, spd: 46, frame: 0, t: 0.2, flip: false },
+  { role: '근위병', row: 1, colBase: 0, x: 350, y: -150, ax: 360, ay: -290, bx: 360, by: 260, toB: true, spd: 42, frame: 1, t: 0.5, flip: false },
+  { role: '상인', row: 1, colBase: 2, x: 220, y: 120, ax: 140, ay: 120, bx: 300, by: 160, toB: true, spd: 35, frame: 0, t: 0.15, flip: false },
+  { role: '상인', row: 1, colBase: 2, x: 250, y: -70, ax: 210, ay: -80, bx: 280, by: 60, toB: false, spd: 33, frame: 1, t: 0.35, flip: true }
+];
+
+let enemies = [];
+let dustParticles = [];
+let slashEffects = [];
+let floatingTexts = [];
+let selectedTarget = null;
+let skillCd = { golemTaunt: 0, royalSlash: 0, olympusBolt: 0 };
+let mythEventCooldown = 34;
+let aiWorldClock = 0;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2800);
+}
+
+function setWorldTicker(msg) {
+  const el = document.getElementById('worldTicker');
+  if (el) el.textContent = msg;
+}
+
+
+// ==========================================
+// 7-B. 전 대륙 32개 히든 던전 출입구 & 히든 보스 시스템
+// ==========================================
+const HIDDEN_DUNGEONS = [];
+const DUNGEON_PREFIXES = ['고대 미궁','심연 균열','잊혀진 신탁','황금 지하묘','티탄의 봉인실','별빛 성소','용암 제단','천공 비밀회랑'];
+REALMS.forEach((r, rIdx) => {
+  for (let d = 0; d < 4; d++) {
+    const id = rIdx * 4 + d;
+    const ang = (d / 4) * Math.PI * 2 + (rIdx * 0.45) + 0.35;
+    const dist = 520 + d * 290;
+    const px = Math.round(r.cx + Math.cos(ang) * dist);
+    const py = Math.round(r.cy + Math.sin(ang) * dist);
+    const bossLv = Math.min(100, r.minLv + d * Math.max(2, Math.floor((r.maxLv - r.minLv) / 3)) + 2);
+    const baseProto = MONSTERS_100[Math.min(99, bossLv - 1)];
+    const dName = `${DUNGEON_PREFIXES[(rIdx + d) % 8]} #${id + 1}`;
+    HIDDEN_DUNGEONS.push({
+      id,
+      realmId: rIdx,
+      name: dName,
+      x: px,
+      y: py,
+      bossLv,
+      bossProto: {
+        ...baseProto,
+        id: 2000 + id,
+        lv: bossLv,
+        tier: '히든보스',
+        isAce: true,
+        isGodslayer: (id % 7 === 0),
+        growthFactor: id % 7 === 0 ? 1.48 : 1.32,
+        trait: id % 7 === 0
+          ? '🔥 [히든 신살각성] 히든 던전 심층에서 각성한 초월 신수! 신화군주·제우스 특공'
+          : '🌀 [히든 군주] 히든 던전 출입구에서 봉인된 초고성능 정예 파트너',
+        name: `[히든군주] ${baseProto.name}`,
+        scale: baseProto.scale * 1.28,
+        maxHp: Math.floor(baseProto.maxHp * 3.8),
+        atk: Math.floor(baseProto.atk * 1.75),
+        def: Math.floor(baseProto.def * 1.6),
+        exp: baseProto.exp * 6,
+        gem: bossLv * 12 + 60
+      }
+    });
+  }
+});
+
+function getPrestigeRankTitle(p) {
+  if (p >= 5000) return '올림푸스 패권황제';
+  if (p >= 2500) return '신화 정복대제';
+  if (p >= 1200) return '대륙 패왕';
+  if (p >= 500) return '명예 군주';
+  if (p >= 220) return '정예 영주';
+  return '변경 영주';
+}
+
+function getLoyaltyBonuses() {
+  // 나를 따르는 왕국(동맹국 + 정복한 속국)이 많을수록 압도적인 혜택!
+  const allies = state.rivals.filter(r => r.relation === 'ally').length;
+  const vassals = state.rivals.filter(r => r.relation === 'conquered').length;
+  const totalFollowers = allies + vassals;
+  return {
+    allies,
+    vassals,
+    totalFollowers,
+    atkMult: 1 + totalFollowers * 0.04 + (state.prestige / 2500), // 왕국 1개당 아군 공격력 +4%, 위상 비례 추가 증폭
+    gemTribute: allies * 8 + vassals * 15, // 주기적 조공 다이아
+    resTribute: allies * 12 + vassals * 25, // 주기적 자원 공물
+    captureBonus: Math.min(0.25, totalFollowers * 0.01 + state.prestige * 0.00004) // 위상·세력이 높을수록 몬스터가 위압되어 포획률 상승!
+  };
+}
+
+function enterHiddenDungeon(dungeonId) {
+  const dg = HIDDEN_DUNGEONS.find(d => d.id === dungeonId);
+  if (!dg) return;
+  closeModals();
+  // 히든 던전 전용 결전장으로 진입 (플레이어 위치 저장 후 던전 아레나로 전환)
+  state.activeDungeon = {
+    dungeon: dg,
+    returnX: state.hero.x,
+    returnY: state.hero.y
+  };
+  // 던전 결전 좌표 (-6000, 6000 특수 결전 구역)
+  const arenaX = -5800, arenaY = 5800;
+  state.hero.x = arenaX; state.hero.y = arenaY + 130;
+  state.hero.tx = arenaX; state.hero.ty = arenaY + 130;
+  state.golem.x = arenaX - 45; state.golem.y = arenaY + 40;
+  state.companionPos.forEach((cp, idx) => {
+    cp.x = arenaX + (idx - 1.5) * 45;
+    cp.y = arenaY + 40;
+  });
+
+  // 기존 던전 몬스터 제거 후 히든 보스 + 호위 정예 2기 소환
+  enemies = enemies.filter(e => !e.isHiddenDungeonMob);
+  const bp = dg.bossProto;
+  const hiddenBoss = {
+    uid: 'hboss_' + dg.id + '_' + Date.now(),
+    isHiddenDungeonMob: true,
+    isHiddenBoss: true,
+    hiddenDungeonId: dg.id,
+    proto: bp,
+    hp: bp.maxHp,
+    maxHp: bp.maxHp,
+    x: arenaX, y: arenaY - 70,
+    homeX: arenaX, homeY: arenaY - 70,
+    wanderAng: 0, wanderTimer: 2, animPhase: 0, flip: false, hitFlash: 0, lunge: 0,
+    atkTimer: 0, isBossInvasion: false
+  };
+  enemies.push(hiddenBoss);
+  selectedTarget = hiddenBoss;
+
+  // 호위 정예 몬스터 2마리 배치
+  for (let s = -1; s <= 1; s += 2) {
+    const guardProto = MONSTERS_100[Math.max(0, dg.bossLv - 3)];
+    enemies.push({
+      uid: 'hguard_' + s + '_' + Date.now(),
+      isHiddenDungeonMob: true,
+      proto: { ...guardProto, name: `[던전수호] ${guardProto.name}`, maxHp: Math.floor(guardProto.maxHp * 1.5) },
+      hp: Math.floor(guardProto.maxHp * 1.5),
+      maxHp: Math.floor(guardProto.maxHp * 1.5),
+      x: arenaX + s * 110, y: arenaY - 30,
+      homeX: arenaX + s * 110, homeY: arenaY - 30,
+      wanderAng: 0, wanderTimer: 2, animPhase: s, flip: s > 0, hitFlash: 0, lunge: 0,
+      atkTimer: 0, isBossInvasion: false
+    });
+  }
+
+  screenShake = 0.45;
+  showToast(`🌀 [${dg.name}] 입장! 4마리 정예 편대로 히든 보스를 격파하고 포획하세요!`);
+  setWorldTicker(`🌀 [히든던전 돌입] ${dg.name} (Lv.${dg.bossLv}) 결전 시작! 격파 시 위상 대폭 상승!`);
+}
+
+function exitHiddenDungeon(cleared = false) {
+  if (!state.activeDungeon) return;
+  const { dungeon, returnX, returnY } = state.activeDungeon;
+  enemies = enemies.filter(e => !e.isHiddenDungeonMob);
+  state.activeDungeon = null;
+  state.hero.x = returnX; state.hero.y = returnY + 60;
+  state.hero.tx = returnX; state.hero.ty = returnY + 60;
+  state.golem.x = returnX - 45; state.golem.y = returnY;
+  state.companionPos.forEach((cp, idx) => { cp.x = returnX + (idx - 1.5) * 45; cp.y = returnY; });
+  selectedTarget = null;
+  if (cleared) {
+    showToast(`🏆 [${dungeon.name}] 정복 완료! 대륙으로 귀환했습니다.`);
+  } else {
+    showToast(`🚪 [${dungeon.name}]에서 철수했습니다.`);
+  }
+}
+
+// ==========================================
+// 7. 야생 몬스터 + 전 대륙 단 1마리씩 존재하는 [8대 유일 신수] 스폰
+// ==========================================
+function spawnUniqueApexBeasts() {
+  enemies = enemies.filter(e => !e.isUniqueApex);
+  UNIQUE_APEX_DEFS.forEach(def => {
+    if (state.uniqueOwners[def.uid]) return; // 이미 포획된 유일신수는 야생에 중복 스폰되지 않음!
+    const r = REALMS[def.realmId];
+    const baseProto = MONSTERS_100[Math.min(99, def.lv - 1)];
+    const maxHp = Math.floor(baseProto.maxHp * def.hpMult);
+    const atk = Math.floor(baseProto.atk * def.atkMult);
+    const ang = (def.realmId * 1.1) + 0.6;
+    const ux = r.cx + Math.cos(ang) * 420;
+    const uy = r.cy + Math.sin(ang) * 420;
+    enemies.push({
+      uid: def.uid,
+      isUniqueApex: true,
+      apexDef: def,
+      proto: {
+        id: 1000 + def.realmId,
+        lv: def.lv,
+        tier: '유일신수',
+        name: def.name,
+        sheet: def.sheet,
+        col: def.col,
+        row: def.row,
+        singleSprite: def.singleSprite,
+        scale: def.scale,
+        maxHp,
+        atk,
+        def: Math.floor(baseProto.def * 2.2),
+        exp: baseProto.exp * 12,
+        gem: def.lv * 18,
+        hue: 45
+      },
+      hp: maxHp,
+      maxHp,
+      x: ux, y: uy,
+      homeX: ux, homeY: uy,
+      wanderAng: Math.random() * Math.PI * 2,
+      wanderTimer: 2,
+      animPhase: Math.random() * Math.PI * 2,
+      flip: false,
+      hitFlash: 0,
+      lunge: 0,
+      atkTimer: 0,
+      specialSkillTimer: 4.5,
+      isBossInvasion: false
+    });
+  });
+}
+
+function spawnFieldMonsters() {
+  enemies = enemies.filter(e => e.isBossInvasion || e.isUniqueApex);
+  REALMS.forEach(r => {
+    // 각 대륙(구간)마다 그 구간의 '구간명품(Ace)' 또는 '신살잠재(Lv.48)' 1마리를 확정 서식시키고 나머지는 랜덤 스폰!
+    const bracketIndices = [];
+    for (let lv = r.minLv; lv <= r.maxLv; lv++) {
+      const p = MONSTERS_100[lv - 1];
+      if (p && (p.isAce || p.isGodslayer)) bracketIndices.push(lv - 1);
+    }
+    for (let k = 0; k < 13; k++) {
+      let mIdx;
+      if (k === 0 && bracketIndices.length > 0) {
+        mIdx = bracketIndices[Math.floor(Math.random() * bracketIndices.length)];
+      } else {
+        mIdx = Math.min(99, (r.minLv - 1) + Math.floor(Math.random() * (r.maxLv - r.minLv + 1)));
+      }
+      const proto = MONSTERS_100[mIdx];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 160 + Math.random() * (r.radius - 260);
+      let ex = r.cx + Math.cos(ang) * dist;
+      let ey = r.cy + Math.sin(ang) * dist;
+      if (Math.hypot(ex, ey) < 950) ey = 1350 + Math.random() * 600;
+      enemies.push({
+        uid: Math.random(),
+        proto,
+        hp: proto.maxHp, maxHp: proto.maxHp,
+        x: ex, y: ey, homeX: ex, homeY: ey,
+        wanderAng: Math.random() * Math.PI * 2,
+        wanderTimer: Math.random() * 3,
+        animPhase: Math.random() * Math.PI * 2,
+        flip: Math.random() < 0.5,
+        hitFlash: 0, lunge: 0, atkTimer: 0,
+        isBossInvasion: false
+      });
+    }
+  });
+  spawnUniqueApexBeasts();
+}
+spawnFieldMonsters();
+
+// ==========================================
+// 8. 25개 AI 왕국 자생 성장 · 유일신수 쟁탈전 · 외교/동맹/파기/침략
+// ==========================================
+function simulateAutonomousKingdoms(dt) {
+  state.rivals.forEach(rv => {
+    if (rv.relation === 'conquered') return;
+    const dx = rv.tx - rv.x, dy = rv.ty - rv.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 15) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 140 + Math.random() * 420;
+      rv.tx = rv.baseX + Math.cos(ang) * rad;
+      rv.ty = rv.baseY + Math.sin(ang) * rad;
+    } else {
+      rv.x += (dx / d) * 34 * dt;
+      rv.y += (dy / d) * 34 * dt;
+    }
+  });
+
+  aiWorldClock += dt;
+  if (aiWorldClock >= 9) {
+    aiWorldClock = 0;
+    const activeRivals = state.rivals.filter(r => r.relation !== 'conquered');
+    if (activeRivals.length >= 2) {
+      const a = activeRivals[Math.floor(Math.random() * activeRivals.length)];
+      const b = activeRivals[Math.floor(Math.random() * activeRivals.length)];
+      a.gold += 35 + a.lv * 4;
+      a.power += 30 + a.lv * 4;
+      if (Math.random() < 0.35 && a.lv < 100) {
+        a.lv++;
+        setWorldTicker(`📈 [AI 성장] ${a.name} 군주가 영토 확장으로 Lv.${a.lv}로 성장했습니다!`);
+      } else if (a.id !== b.id) {
+        if (Math.random() < 0.55) {
+          a.power += 45;
+          setWorldTicker(`⚔️ [세계 분쟁] ${a.name}(Lv.${a.lv})이 ${b.name}의 변경을 침략해 약탈했습니다!`);
+        } else {
+          setWorldTicker(`🤝 [외교 소식] ${a.name}와 ${b.name}가 군사 협정을 체결했습니다.`);
+        }
+      }
+      // 동맹국 조공 + 유일신수 패시브 보너스
+      const allies = state.rivals.filter(r => r.relation === 'ally');
+      const uniqueBonus = Object.values(state.uniqueOwners).filter(v => v === 'player').length * 12;
+      if (allies.length > 0 || uniqueBonus > 0) {
+        state.gem += allies.length * 6 + uniqueBonus;
+      }
+    }
+  }
+}
+
+function formAlliance(id) {
+  const rv = state.rivals.find(r => r.id === id);
+  if (!rv || rv.relation === 'conquered') return;
+  if (rv.relation === 'ally') { showToast('이미 동맹을 체결한 왕국입니다.'); return; }
+  const cost = rv.relation === 'hostile' ? 160 : 90;
+  if (state.gem < cost) { showToast(`외교 사절 파견에 다이아(💎) ${cost}개가 필요합니다.`); return; }
+  state.gem -= cost;
+  rv.relation = 'ally';
+  rv.trust = 85;
+  showToast(`🤝 [${rv.name}] 왕국과 공식 동맹을 체결했습니다! 조공 💎 및 합동 전력을 지원받습니다.`);
+  setWorldTicker(`🤝 [동맹 체결] 올림푸스 왕국과 ${rv.name}이 혈맹을 맺었습니다!`);
+  openModal('warModal');
+}
+
+function breakAlliance(id) {
+  const rv = state.rivals.find(r => r.id === id);
+  if (!rv || rv.relation !== 'ally') return;
+  rv.relation = 'hostile';
+  rv.trust = 0;
+  showToast(`💔 [${rv.name}] 왕국과의 동맹을 일방 파기했습니다! 즉시 [적대] 상태로 전환됩니다.`);
+  setWorldTicker(`💥 [동맹 파기] 올림푸스가 ${rv.name}과의 동맹을 파기하고 선전포고했습니다!`);
+  openModal('warModal');
+}
+
+
+// ==========================================
+// 8-B. 실시간 필드 공성전 (맵에서 AI 왕국과 마주치면 4정예 편대가 성벽을 부수고 점령!)
+// ==========================================
+function engageFieldCastleSiege(rv) {
+  if (!rv || rv.relation === 'conquered') return;
+  if (rv.relation === 'ally') {
+    showToast(`🤝 혈맹국 [${rv.name}]의 영토입니다. 동맹국 영토에서는 부대가 빠르게 회복됩니다!`);
+    state.golemHp = Math.min(state.golemMaxHp, state.golemHp + 120);
+    return;
+  }
+  const loy = getLoyaltyBonuses();
+  const squadDmg = Math.floor((state.golemAtk + state.companions.reduce((s, c) => {
+    const gf = c.growthFactor || 1.0;
+    return s + (c.atk + state.lv * 12 * gf);
+  }, 0) + state.star * 22) * loy.atkMult);
+
+  rv.castleHp = Math.max(0, (rv.castleHp || 2000) - squadDmg);
+  screenShake = 0.3;
+  slashEffects.push({ x: rv.x, y: rv.y, r: 120, color: '#f59e0b', life: 0.4 });
+  addFloatText(rv.x, rv.y - 45, `🏰 공성타격 -${squadDmg.toLocaleString()}!`, '#fbbf24');
+
+  // 적 성벽 수비대 화살탑 반격! (일방적 공성이 아닌 팽팽한 실시간 교전 밸런스)
+  if (rv.castleHp > 0) {
+    const towerCounter = Math.max(12, Math.floor(rv.lv * 11 + (rv.power * 0.018)));
+    if (state.golemHp > 0) {
+      state.golemHp = Math.max(0, state.golemHp - towerCounter);
+      addFloatText(state.golem.x, state.golem.y - 48, `🏹 성벽 화살반격 -${towerCounter}`, '#f87171');
+    } else {
+      const heroHit = Math.max(5, Math.floor(towerCounter * 0.35));
+      state.hp = Math.max(1, state.hp - heroHit);
+      addFloatText(state.hero.x, state.hero.y - 48, `🏹 성벽 반격 -${heroHit}`, '#ef4444');
+    }
+  }
+
+  // 선봉 골렘과 4정예 몬스터들이 성채 주변으로 돌진 포위!
+  state.golem.x = rv.x - 50; state.golem.y = rv.y + 20;
+  state.golem.atkAnim = 0.65;
+  state.companionPos.forEach((cp, idx) => {
+    const a = (idx / 4) * Math.PI * 2;
+    cp.x = rv.x + Math.cos(a) * 65;
+    cp.y = rv.y + Math.sin(a) * 55;
+    cp.lunge = 1.0;
+  });
+
+  if (rv.castleHp <= 0) {
+    rv.relation = 'conquered';
+    const lootGem = rv.lv * 22 + 120;
+    const prestigeGain = 90 + rv.lv * 3;
+    state.gem += lootGem;
+    state.wood += rv.lv * 30;
+    state.stone += rv.lv * 30;
+    state.prestige += prestigeGain;
+    showToast(`🚩 [${rv.name}] 성벽 함락! 속국 편입 완료! 위상 +${prestigeGain}, 💎 +${lootGem}`);
+    setWorldTicker(`👑 [실시간 공성 승리] ${rv.name} 함락! 충성 왕국 ${getLoyaltyBonuses().totalFollowers}개국 달성!`);
+  } else {
+    showToast(`⚔️ [${rv.name}] 실시간 공성 중! 성벽 내구도: ${rv.castleHp.toLocaleString()} / ${rv.castleMaxHp.toLocaleString()}`);
+  }
+}
+
+function invadeRival(id) {
+  const rv = state.rivals.find(r => r.id === id);
+  if (!rv || rv.relation === 'conquered') return;
+  if (rv.relation === 'ally') {
+    showToast('동맹국은 바로 침략할 수 없습니다! 먼저 [동맹 파기]를 눌러 배신한 뒤 침략하세요.');
+    return;
+  }
+  // 원정 출진: 4마리 정예 편대를 이끌고 해당 왕국 성채 앞 전장으로 즉시 진격!
+  closeModals();
+  state.activeDungeon = null;
+  state.hero.x = rv.x; state.hero.y = rv.y + 145;
+  state.hero.tx = rv.x; state.hero.ty = rv.y + 145;
+  state.golem.x = rv.x - 45; state.golem.y = rv.y + 45;
+  state.companionPos.forEach((cp, idx) => {
+    cp.x = rv.x + (idx - 1.5) * 42;
+    cp.y = rv.y + 45;
+  });
+  engageFieldCastleSiege(rv);
+}
+
+// ==========================================
+// 9. 신화 돌발 이벤트 & 조이스틱 & 선봉 돌격 전투
+// ==========================================
+function triggerMythEvent(manual = false) {
+  if (document.getElementById('mythEventModal').classList.contains('open')) return;
+  const idx = Math.floor(Math.random() * MYTH_EVENTS.length);
+  const ev = MYTH_EVENTS[idx];
+  document.getElementById('mythEvHeader').textContent = ev.title;
+  document.getElementById('mythEvBadge').textContent = `그리스-로마 신화 서사 #${idx + 1}/30`;
+  document.getElementById('mythEvBody').innerHTML = `
+    <p style="font-size:13.5px; color:#f8fafc; margin-bottom:12px;">${ev.desc}</p>
+    ${ev.choices.map((c, ci) => `<button class="choice-btn" onclick="resolveMythEvent(${idx}, ${ci})">${c.label}</button>`).join('')}
+  `;
+  document.getElementById('mythEventModal').classList.add('open');
+  if (!manual) showToast(`🏛️ 신화 돌발 조우: ${ev.title}`);
+}
+
+function resolveMythEvent(evIdx, choiceIdx) {
+  const ev = MYTH_EVENTS[evIdx];
+  const resMsg = ev.choices[choiceIdx].fn();
+  state.eventsCleared[evIdx] = true;
+  document.getElementById('mythEventModal').classList.remove('open');
+  showToast(resMsg);
+}
+
+const joyZone = document.getElementById('joyZone');
+const joyKnob = document.getElementById('joyKnob');
+const joyState = { active: false, id: null, dx: 0, dy: 0 };
+
+function handleJoyMove(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  let vx = clientX - cx, vy = clientY - cy;
+  const maxR = 38, d = Math.hypot(vx, vy);
+  if (d > maxR) { vx = (vx / d) * maxR; vy = (vy / d) * maxR; }
+  joyKnob.style.transform = `translate(${vx}px, ${vy}px)`;
+  joyState.dx = d > 6 ? vx / maxR : 0;
+  joyState.dy = d > 6 ? vy / maxR : 0;
+}
+
+joyZone.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  joyZone.setPointerCapture(e.pointerId);
+  joyState.active = true; joyState.id = e.pointerId;
+  handleJoyMove(e.clientX, e.clientY);
+});
+joyZone.addEventListener('pointermove', (e) => {
+  if (!joyState.active || e.pointerId !== joyState.id) return;
+  e.stopPropagation();
+  handleJoyMove(e.clientX, e.clientY);
+});
+function resetJoy(e) {
+  if (e && e.pointerId !== joyState.id) return;
+  joyState.active = false; joyState.id = null; joyState.dx = 0; joyState.dy = 0;
+  joyKnob.style.transform = 'translate(0px, 0px)';
+  state.hero.tx = state.hero.x; state.hero.ty = state.hero.y;
+}
+joyZone.addEventListener('pointerup', resetJoy);
+joyZone.addEventListener('pointercancel', resetJoy);
+
+function commandBeastsAttack() {
+  state.hero.atkAnim = 0.5;
+  state.golem.atkAnim = 0.65;
+  let nearest = selectedTarget;
+  if (!nearest || nearest.hp <= 0) {
+    let bestD = 450;
+    enemies.forEach(en => {
+      const d = Math.hypot(en.x - state.hero.x, en.y - state.hero.y);
+      if (d < bestD) { bestD = d; nearest = en; }
+    });
+  }
+  // 주변에 적대/중립 AI 왕국 성채가 있으면 4정예 편대가 성벽을 공격!
+  if (!nearest && !state.activeDungeon) {
+    const nearCastle = state.rivals.find(rv => rv.relation !== 'conquered' && rv.relation !== 'ally' && Math.hypot(rv.x - state.hero.x, rv.y - state.hero.y) < 280);
+    if (nearCastle) {
+      engageFieldCastleSiege(nearCastle);
+      return;
+    }
+  }
+  if (nearest) {
+    selectedTarget = nearest;
+    state.golem.x = nearest.x - 42;
+    state.golem.y = nearest.y + 8;
+    state.golem.flip = nearest.x < state.golem.x;
+    state.companionPos.forEach((cp, idx) => {
+      cp.x = nearest.x + (idx === 0 ? 44 : -30);
+      cp.y = nearest.y + (idx === 1 ? -35 : 30);
+      cp.lunge = 1.0;
+    });
+    slashEffects.push({ x: nearest.x, y: nearest.y, r: 95, color: '#60a5fa', life: 0.35 });
+    const beastDmg = state.golemAtk + state.companions.reduce((s, c) => {
+      const gf = c.growthFactor || 1.0;
+      const godBonus = c.isGodslayer ? 2.4 : c.isAce ? 1.4 : 1.0;
+      return s + Math.floor((c.atk + state.lv * 12 * gf) * godBonus);
+    }, 0) + state.star * 18;
+    damageEnemy(nearest, beastDmg, '#93c5fd');
+    addFloatText(state.hero.x, state.hero.y - 52, '👑 전군 돌격 지휘!', '#fde047');
+  } else {
+    addFloatText(state.hero.x, state.hero.y - 45, '🗿🐾 주변 적 수색 중...', '#93c5fd');
+  }
+}
+
+function triggerBossInvasion(customTitle = null) {
+  if (state.invasionActive) return;
+  state.invasionActive = true;
+  state.gateHp = state.gateMaxHp;
+  screenShake = 0.5;
+  const bossIdx = Math.min(99, Math.max(9, state.lv + 9));
+  const proto = MONSTERS_100[bossIdx];
+  const label = customTitle || `[침공대장군] ${proto.name}`;
+  enemies.push({
+    uid: 'boss_' + Date.now(),
+    proto: { ...proto, name: label, scale: 2.35, maxHp: Math.floor(proto.maxHp * 3.4), atk: Math.floor(proto.atk * 1.55), gem: proto.gem * 5, exp: proto.exp * 4 },
+    hp: Math.floor(proto.maxHp * 3.4), maxHp: Math.floor(proto.maxHp * 3.4),
+    x: 0, y: 780, homeX: 0, homeY: 420,
+    wanderAng: 0, wanderTimer: 0, animPhase: 0, flip: false, hitFlash: 0, lunge: 0,
+    atkTimer: 0, isBossInvasion: true, useBossSprite: true
+  });
+  showToast(`🚨 긴급 경보! ${label} 군단이 성문으로 진격해 옵니다!`);
+  setWorldTicker(`🚨 [성문 침공] ${label} 부대가 올림푸스 성벽을 공격하고 있습니다!`);
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const wx = (sx - W / 2) / CAM_ZOOM + state.hero.x;
+  const wy = (sy - H / 2) / CAM_ZOOM + state.hero.y;
+
+  if (Math.hypot(wx - 245, wy - 135) < 75 && !state.activeDungeon) {
+    const rewardGem = 35 + state.lv * 3;
+    state.gem += rewardGem;
+    state.wood += 40; state.stone += 40; state.meat += 40;
+    addFloatText(245, 95, `+💎${rewardGem} 보급 회수!`, '#fde047');
+    showToast(`왕실 보급 마차에서 다이아 ${rewardGem}개와 자원을 회수했습니다!`);
+    return;
+  }
+
+  // 히든 던전 출입구 포탈 클릭 시 즉시 입장!
+  if (!state.activeDungeon) {
+    for (const dg of HIDDEN_DUNGEONS) {
+      if (Math.hypot(wx - dg.x, wy - dg.y) < 62) {
+        enterHiddenDungeon(dg.id);
+        return;
+      }
+    }
+    // 맵 위 AI 왕국 성채 클릭 시 실시간 공성 돌격!
+    for (const rv of state.rivals) {
+      if (rv.relation !== 'conquered' && Math.hypot(wx - rv.x, wy - rv.y) < 72) {
+        engageFieldCastleSiege(rv);
+        return;
+      }
+    }
+  }
+
+  let clickedEnemy = null;
+  for (const en of enemies) {
+    if (Math.hypot(wx - en.x, wy - en.y) < 58 * en.proto.scale) {
+      clickedEnemy = en;
+      break;
+    }
+  }
+  if (clickedEnemy) {
+    selectedTarget = clickedEnemy;
+    state.hero.atkAnim = 0.5;
+    addFloatText(clickedEnemy.x, clickedEnemy.y - 45, clickedEnemy.isUniqueApex ? '🌟 유일신수 결전 지정!' : '🗿🐾 선봉 돌격 목표!', '#facc15');
+  } else {
+    selectedTarget = null;
+    state.hero.tx = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, wx));
+    state.hero.ty = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, wy));
+  }
+});
+
+miniCanvas.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  const rect = miniCanvas.getBoundingClientRect();
+  const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+  const tx = Math.round(nx * WORLD_HALF);
+  const ty = Math.round(ny * WORLD_HALF);
+  state.hero.x = tx; state.hero.y = ty; state.hero.tx = tx; state.hero.ty = ty;
+  state.golem.x = tx - 50; state.golem.y = ty - 35;
+  state.companionPos.forEach((cp, idx) => { cp.x = tx + (idx + 1) * 45; cp.y = ty - 25; });
+  selectedTarget = null;
+  showToast(`🗺️ 미니맵 좌표 (${tx}, ${ty})로 신속 이동했습니다!`);
+});
+
+function useSkill(type) {
+  if (skillCd[type] > 0) { showToast(`재사용 대기 중 (${skillCd[type].toFixed(1)}초)`); return; }
+  if (type === 'golemTaunt') {
+    skillCd.golemTaunt = 6;
+    state.golem.atkAnim = 0.65;
+    state.golemHp = Math.min(state.golemMaxHp, state.golemHp + Math.floor(state.golemMaxHp * 0.25));
+    slashEffects.push({ x: state.golem.x, y: state.golem.y + 15, r: 130, color: '#38bdf8', life: 0.45 });
+    addFloatText(state.golem.x, state.golem.y - 50, '🗿 수호 골렘 선봉 도발!', '#60a5fa');
+  } else if (type === 'royalSlash') {
+    skillCd.royalSlash = 4;
+    state.hero.atkAnim = 0.5;
+    state.golem.atkAnim = 0.65;
+    const center = selectedTarget || state.golem;
+    slashEffects.push({ x: center.x, y: center.y, r: 185, color: '#facc15', life: 0.4 });
+    const dmg = Math.floor((state.golemAtk + state.companions.reduce((s, c) => s + c.atk, 0)) * 2.4);
+    let hit = 0;
+    enemies.forEach(en => {
+      if (Math.hypot(en.x - center.x, en.y - center.y) < 250) {
+        damageEnemy(en, dmg, '#facc15');
+        hit++;
+      }
+    });
+    addFloatText(center.x, center.y - 50, hit > 0 ? `🐾 신수 일제돌격! (${hit}체 명중)` : '🐾 신수 일제돌격!', '#fde047');
+  } else if (type === 'olympusBolt') {
+    skillCd.olympusBolt = 9;
+    const target = selectedTarget || enemies.find(en => Math.hypot(en.x - state.hero.x, en.y - state.hero.y) < 420);
+    if (!target) { showToast('주변 사정거리 내에 적이 없습니다.'); skillCd.olympusBolt = 0; return; }
+    state.hero.atkAnim = 0.65;
+    slashEffects.push({ x: target.x, y: target.y, r: 120, color: '#38bdf8', life: 0.5 });
+    const dmg = Math.floor((state.atk + state.golemAtk) * 4.4);
+    damageEnemy(target, dmg, '#38bdf8');
+    addFloatText(target.x, target.y - 60, `⚡ 후방 신벌 지원 -${dmg}!`, '#38bdf8');
+  }
+}
+
+function attemptCapture() {
+  const target = selectedTarget || enemies.find(en => Math.hypot(en.x - state.golem.x, en.y - state.golem.y) < 270);
+  if (!target) { showToast('포획할 야생 몬스터를 먼저 선봉 부대로 약화시키세요!'); return; }
+  if (target.isBossInvasion) { showToast('성문 침공 보스는 포획할 수 없습니다!'); return; }
+
+  const ratio = target.hp / target.maxHp;
+  // [유일 신수] 25% 이하, [히든보스] 35% 이하, 일반/정예 50% 이하일 때 포획 가능!
+  const threshold = target.isUniqueApex ? 0.25 : target.isHiddenBoss ? 0.35 : 0.50;
+  if (ratio > threshold) {
+    showToast(target.isUniqueApex
+      ? `🌟 [유일 신수]의 오라가 강합니다! (${Math.round(ratio * 100)}%) 체력을 25% 이하로 깎으세요!`
+      : target.isHiddenBoss
+      ? `🌀 [히든보스]의 결계가 남아있습니다! (${Math.round(ratio * 100)}%) 체력을 35% 이하로 깎으세요!`
+      : `몬스터 체력이 높습니다! (${Math.round(ratio * 100)}%) 50% 이하로 약화시키세요.`);
+    return;
+  }
+
+  const loyBonus = getLoyaltyBonuses().captureBonus;
+  const chance = target.isUniqueApex
+    ? Math.min(0.85, 0.32 + (0.25 - ratio) * 1.8 + loyBonus)
+    : target.isHiddenBoss
+    ? Math.min(0.88, 0.38 + (0.35 - ratio) * 1.5 + loyBonus)
+    : Math.min(0.95, 0.48 + (0.5 - ratio) + loyBonus);
+
+  if (Math.random() < chance) {
+    if (target.isUniqueApex) {
+      state.uniqueOwners[target.uid] = 'player';
+      screenShake = 0.6;
+      if (state.companions.length < 4) {
+        state.companions.unshift(target.proto);
+        state.companionPos.unshift({ x: state.hero.x + 50, y: state.hero.y - 30, animPhase: 0, flip: false, lunge: 0 });
+      } else {
+        state.companions[0] = target.proto;
+      }
+      addFloatText(target.x, target.y - 55, `👑 전 세계 유일 [${target.proto.name}] 봉인 성공!`, '#fde047');
+      showToast(`🎊 대위업! 전 대륙에 단 1마리뿐인 ${target.proto.name}을 당신만이 손에 넣었습니다!`);
+      setWorldTicker(`🌟 [세계 호외] 올림푸스 군주가 전 대륙 단 1마리뿐인 [${target.proto.name}]을 포획했습니다!`);
+    } else {
+      state.captured[target.proto.id] = (state.captured[target.proto.id] || 0) + 1;
+      if (state.companions.length < 4 && !state.companions.some(c => c.id === target.proto.id)) {
+        state.companions.push(target.proto);
+        state.companionPos.push({ x: state.hero.x + 50, y: state.hero.y - 30, animPhase: 0, flip: false, lunge: 0 });
+      }
+      addFloatText(target.x, target.y - 45, `✨ [${target.proto.name}] 선봉 영입 성공!`, '#4ade80');
+      showToast(`🎉 Lv.${target.proto.lv} ${target.proto.name} 포획 완료!`);
+    }
+    if (target.isHiddenBoss) {
+      state.hiddenCleared[target.hiddenDungeonId] = true;
+      state.prestige += 180 + target.proto.lv * 4;
+      showToast(`🌀👑 히든보스 [${target.proto.name}] 포획 성공! 위상 +${180 + target.proto.lv * 4}!`);
+      setWorldTicker(`🏆 [위상 상승] 올림푸스 군주가 히든던전 보스 [${target.proto.name}]을 포획해 위상이 ${state.prestige}이 되었습니다!`);
+      enemies = enemies.filter(e => e !== target);
+      if (selectedTarget === target) selectedTarget = null;
+      setTimeout(() => exitHiddenDungeon(true), 900);
+      return;
+    }
+    enemies = enemies.filter(e => e !== target);
+    if (selectedTarget === target) selectedTarget = null;
+  } else {
+    addFloatText(target.x, target.y - 45, target.isUniqueApex ? '💥 유일신수가 봉인을 튕겨냈습니다!' : '💨 포획 실패! 조금 더 약화시키세요', '#fca5a5');
+  }
+}
+
+function damageEnemy(en, rawDmg, color = '#fff') {
+  const finalDmg = Math.max(1, rawDmg - Math.floor(en.proto.def * 0.4));
+  en.hp -= finalDmg;
+  en.hitFlash = 0.18;
+  addFloatText(en.x + (Math.random() - 0.5) * 20, en.y - 30, `-${finalDmg}`, color);
+  if (en.hp <= 0) {
+    state.exp += en.proto.exp;
+    state.gem += en.proto.gem;
+    state.meat += 8 + en.proto.lv;
+    if (en.isHiddenBoss) {
+      state.hiddenCleared[en.hiddenDungeonId] = true;
+      const pGain = 150 + en.proto.lv * 3;
+      state.prestige += pGain;
+      showToast(`🌀🏆 히든던전 보스 [${en.proto.name}] 격파! 위상 +${pGain}, 보석 +${en.proto.gem}`);
+      setWorldTicker(`🌀 [히든던전 정복] ${en.proto.name} 토벌 성공! 군주 위상 ${state.prestige} 달성!`);
+      setTimeout(() => exitHiddenDungeon(true), 900);
+    } else if (en.isUniqueApex) {
+      state.prestige += 250;
+      showToast(`🏆 [유일 신수] ${en.proto.name} 토벌 완료! 위상 +250, 신화 보석 +${en.proto.gem}`);
+    } else if (en.isBossInvasion) {
+      state.prestige += 60;
+      showToast(`🏆 침공 적장 [${en.proto.name}] 격퇴! 위상 +60, 보석 +${en.proto.gem}`);
+    }
+    enemies = enemies.filter(e => e !== en);
+    if (selectedTarget === en) selectedTarget = null;
+    if (!enemies.some(e => e.isBossInvasion) && state.invasionActive) {
+      state.invasionActive = false;
+      showToast('🎊 왕국 성문 침공 방어 성공! 평화가 찾아왔습니다.');
+    }
+    checkLevelUp();
+    if (enemies.filter(e => !e.isBossInvasion && !e.isUniqueApex).length < 60) spawnFieldMonsters();
+  }
+}
+
+function checkLevelUp() {
+  while (state.exp >= state.maxExp && state.lv < 100) {
+    state.exp -= state.maxExp;
+    state.lv++;
+    // 장기 성장을 위한 체계적 경험치 곡선
+    state.maxExp = Math.floor(140 * Math.pow(1.145, state.lv - 1));
+    state.maxHp += 18;
+    state.hp = state.maxHp;
+    state.atk += 5;
+    state.def += 2;
+    state.golemMaxHp += 170;
+    state.golemHp = state.golemMaxHp;
+    state.golemAtk += 16;
+    showToast(`🆙 레벨 업! Lv.${state.lv} 달성! 선봉 골렘과 신수 부대가 강해졌습니다.`);
+  }
+}
+
+function getRepairStoneCost() {
+  return 25 + state.lv * 2;
+}
+function repairGolem() {
+  const cost = getRepairStoneCost();
+  if (state.stone < cost) { showToast(`석재(🪨)가 ${cost}개 필요합니다.`); return; }
+  state.stone -= cost;
+  state.golemHp = state.golemMaxHp;
+  state.hp = state.maxHp;
+  showToast(`🗿 태초의 수호 골렘 수리 및 군주 체력 100% 회복 완료! (🪨-${cost})`);
+}
+
+function teleportHome() {
+  state.hero.x = 0; state.hero.y = 135; state.hero.tx = 0; state.hero.ty = 135;
+  state.golem.x = -55; state.golem.y = 80;
+  state.companionPos.forEach((cp, idx) => { cp.x = (idx + 1) * 50; cp.y = 80; });
+  state.autoHunt = false;
+  document.getElementById('btnAuto').textContent = '🐾 신수돌격: OFF';
+  showToast('🏰 평화로운 올림푸스 왕국 성역으로 귀환했습니다.');
+}
+
+function toggleAutoHunt() {
+  state.autoHunt = !state.autoHunt;
+  document.getElementById('btnAuto').textContent = `🐾 신수돌격: ${state.autoHunt ? 'ON' : 'OFF'}`;
+  if (state.autoHunt && Math.hypot(state.hero.x, state.hero.y) < 900) {
+    const r = REALMS[state.activeRealm];
+    state.hero.x = r.cx; state.hero.y = r.cy + 120; state.hero.tx = r.cx; state.hero.ty = r.cy + 120;
+    state.golem.x = r.cx; state.golem.y = r.cy;
+    state.companionPos.forEach((cp, idx) => { cp.x = r.cx + (idx + 1) * 45; cp.y = r.cy; });
+    showToast(`🧭 [${r.name}] 대륙으로 출정! 선봉 골렘과 신수들이 먼저 돌격합니다.`);
+  }
+}
+
+function getTotalCombatPower() {
+  const beastPower = state.companions.reduce((s, c) => {
+    const gf = c.growthFactor || 1.0;
+    const mult = c.isGodslayer ? 42 : c.isAce ? 24 : 15;
+    return s + Math.floor((c.atk + state.lv * 10 * gf) * mult);
+  }, 0);
+  const uniqueOwned = Object.values(state.uniqueOwners).filter(v => v === 'player').length;
+  return (state.atk + state.golemAtk) * 18 + beastPower + state.golemMaxHp + state.star * 450 + uniqueOwned * 3500;
+}
+
+// ==========================================
+// 10. 메인 업데이트 루프 (낮/밤/붉은달 긴장감 + 침공 카운트다운 + 유일신수 특수패턴)
+// ==========================================
+let lastTime = performance.now();
+let prodTimer = 0;
+let globalClock = 0;
+
+function updateDirectionState(ent, dx, dy) {
+  if (Math.abs(dx) > Math.abs(dy)) {
+    ent.dir = 1;
+    ent.flip = dx < 0;
+  } else {
+    ent.dir = dy < 0 ? 3 : 0;
+    ent.flip = false;
+  }
+}
+
+function update(dt) {
+  globalClock += dt;
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+  Object.keys(skillCd).forEach(k => { if (skillCd[k] > 0) skillCd[k] = Math.max(0, skillCd[k] - dt); });
+
+  // 1) 낮 / 밤 / 붉은 달(Blood Moon) 주기 업데이트 -> 긴장감 고조!
+  state.timeOfDay += dt;
+  if (state.timeOfDay >= 120) {
+    state.timeOfDay = 0;
+    state.dayCount++;
+    spawnUniqueApexBeasts(); // 새로운 날이 밝으면 미포획 유일신수 리스폰 점검
+    showToast(`🌅 제 ${state.dayCount}일차가 밝았습니다! 대륙의 몬스터들이 한층 더 강해졌습니다.`);
+  }
+  const isBloodMoon = state.timeOfDay >= 95;
+  const isNight = state.timeOfDay >= 60 && state.timeOfDay < 95;
+  const cycleBadge = document.getElementById('uiCycleBadge');
+  if (isBloodMoon) {
+    cycleBadge.textContent = `🩸 ${state.dayCount}일차 붉은달`;
+    cycleBadge.style.background = '#991b1b';
+  } else if (isNight) {
+    cycleBadge.textContent = `🌙 ${state.dayCount}일차 밤`;
+    cycleBadge.style.background = '#1e3a8a';
+  } else {
+    cycleBadge.textContent = `☀️ ${state.dayCount}일차 낮`;
+    cycleBadge.style.background = '#334155';
+  }
+
+  // 2) 성문 침공 카운트다운 (항상 긴장감 유지!)
+  if (!state.invasionActive) {
+    state.nextSiegeCountdown -= dt;
+    if (state.nextSiegeCountdown <= 0) {
+      state.nextSiegeCountdown = 110;
+      const hostiles = state.rivals.filter(r => r.relation === 'hostile');
+      if (hostiles.length > 0 && Math.random() < 0.6) {
+        const h = hostiles[Math.floor(Math.random() * hostiles.length)];
+        triggerBossInvasion(`[적대왕국 야습] ${h.name} 정예군`);
+      } else {
+        triggerBossInvasion();
+      }
+    }
+  }
+  document.getElementById('uiSiegeTimer').textContent = state.invasionActive ? '교전중!' : `${Math.ceil(state.nextSiegeCountdown)}초`;
+
+  // 비네트 위기 연출 (골렘 체력 30% 미만 / 성문 침공 중 / 붉은 달)
+  const vig = document.getElementById('tensionVignette');
+  if (state.invasionActive || (state.golemHp / state.golemMaxHp) < 0.3) {
+    vig.className = 'tension-vignette danger';
+  } else if (isBloodMoon) {
+    vig.className = 'tension-vignette bloodmoon';
+  } else {
+    vig.className = 'tension-vignette';
+  }
+
+  simulateAutonomousKingdoms(dt);
+
+  prodTimer += dt;
+  if (prodTimer >= 3) {
+    prodTimer = 0;
+    const loy = getLoyaltyBonuses();
+    state.wood += state.facilities[0].lv * 6 + loy.resTribute;
+    state.stone += state.facilities[1].lv * 5 + loy.resTribute;
+    state.meat += state.facilities[2].lv * 6 + loy.resTribute;
+    if (loy.gemTribute > 0) state.gem += loy.gemTribute;
+
+    // 야외 주방(🍖) 비율 리커버리 시스템: 식량을 소모해 수호 골렘과 군주 체력을 비율(%)로 지속 회복!
+    const kitchenLv = state.facilities[2].lv;
+    const inSanctuary = Math.hypot(state.hero.x, state.hero.y) < 900;
+    const inAllyLand = state.rivals.some(rv => rv.relation === 'ally' && Math.hypot(rv.x - state.hero.x, rv.y - state.hero.y) < 420);
+    const needHeal = (state.golemHp < state.golemMaxHp) || (state.hp < state.maxHp);
+    const meatCost = Math.max(4, kitchenLv * 3);
+    if (needHeal && (inSanctuary || inAllyLand || state.meat >= meatCost)) {
+      if (!inSanctuary && !inAllyLand) state.meat = Math.max(0, state.meat - meatCost);
+      const healPct = (inSanctuary || inAllyLand) ? 0.16 : Math.min(0.18, 0.05 + kitchenLv * 0.015);
+      const gHeal = Math.max(15, Math.floor(state.golemMaxHp * healPct));
+      const hHeal = Math.max(8, Math.floor(state.maxHp * healPct));
+      state.golemHp = Math.min(state.golemMaxHp, state.golemHp + gHeal);
+      state.hp = Math.min(state.maxHp, state.hp + hHeal);
+      addFloatText(state.golem.x, state.golem.y - 44, `🍖야전회복 +${gHeal}`, '#86efac');
+    }
+  }
+
+  // 지나가다 적대/중립 AI 왕국과 마주치면 4정예 편대가 자동으로 실시간 공성 교전!
+  if (!state.activeDungeon) {
+    state._siegeTick = (state._siegeTick || 0) + dt;
+    if (state._siegeTick >= 1.1) {
+      state._siegeTick = 0;
+      const encountered = state.rivals.find(rv => rv.relation !== 'conquered' && rv.relation !== 'ally' && Math.hypot(rv.x - state.golem.x, rv.y - state.golem.y) < 165);
+      if (encountered) {
+        engageFieldCastleSiege(encountered);
+      }
+    }
+  }
+
+  if (Math.hypot(state.hero.x, state.hero.y) > 950) {
+    mythEventCooldown -= dt;
+    if (mythEventCooldown <= 0) {
+      mythEventCooldown = 42;
+      triggerMythEvent(false);
+    }
+  }
+
+  CITIZENS.forEach(c => {
+    const tx = c.toB ? c.bx : c.ax;
+    const ty = c.toB ? c.by : c.ay;
+    const cdx = tx - c.x, cdy = ty - c.y;
+    const cd = Math.hypot(cdx, cdy);
+    if (cd < 5) c.toB = !c.toB;
+    else {
+      c.x += (cdx / cd) * c.spd * dt;
+      c.y += (cdy / cd) * c.spd * dt;
+      c.flip = cdx < 0;
+    }
+    c.t += dt;
+    if (c.t >= 0.24) { c.t = 0; c.frame = (c.frame + 1) % 2; }
+  });
+
+  if (Math.hypot(state.hero.x, state.hero.y) < 900) {
+    document.getElementById('uiRealmBadge').textContent = '🏰 올림푸스 성역';
+  } else {
+    let nearest = REALMS[0], bestD = Infinity;
+    REALMS.forEach(r => {
+      const d = Math.hypot(state.hero.x - r.cx, state.hero.y - r.cy);
+      if (d < bestD) { bestD = d; nearest = r; }
+    });
+    state.activeRealm = nearest.id;
+    document.getElementById('uiRealmBadge').textContent = `🗺️ ${nearest.name}`;
+  }
+
+  // 군주(왕세자) 이동
+  if (joyState.active && (Math.abs(joyState.dx) > 0.05 || Math.abs(joyState.dy) > 0.05)) {
+    const spd = 240 * dt;
+    state.hero.x = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, state.hero.x + joyState.dx * spd));
+    state.hero.y = Math.max(-WORLD_HALF, Math.min(WORLD_HALF, state.hero.y + joyState.dy * spd));
+    state.hero.tx = state.hero.x;
+    state.hero.ty = state.hero.y;
+    state.hero.moving = true;
+    updateDirectionState(state.hero, joyState.dx, joyState.dy);
+    if (Math.random() < 0.35) dustParticles.push({ x: state.hero.x, y: state.hero.y + 28, r: 4, life: 0.35 });
+  } else {
+    const dx = state.hero.tx - state.hero.x;
+    const dy = state.hero.ty - state.hero.y;
+    const dist = Math.hypot(dx, dy);
+    state.hero.moving = dist > 4;
+    if (state.hero.moving) {
+      const spd = 220 * dt;
+      state.hero.x += (dx / dist) * Math.min(spd, dist);
+      state.hero.y += (dy / dist) * Math.min(spd, dist);
+      updateDirectionState(state.hero, dx, dy);
+      if (Math.random() < 0.35) dustParticles.push({ x: state.hero.x, y: state.hero.y + 28, r: 4, life: 0.35 });
+    }
+  }
+
+  if (state.hero.atkAnim > 0) {
+    state.hero.atkAnim = Math.max(0, state.hero.atkAnim - dt);
+    state.hero.frame = Math.min(7, Math.floor((1 - state.hero.atkAnim / 0.65) * 8));
+  } else if (state.hero.moving) {
+    state.hero.animT += dt;
+    if (state.hero.animT >= 0.085) { state.hero.animT = 0; state.hero.frame = (state.hero.frame + 1) % 8; }
+  } else {
+    state.hero.frame = 0;
+  }
+
+  if ((!selectedTarget || selectedTarget.hp <= 0) && (state.autoHunt || Math.hypot(state.hero.x, state.hero.y) > 950)) {
+    let best = null, bestD = state.autoHunt ? 900 : 380;
+    enemies.forEach(en => {
+      const d = Math.hypot(en.x - state.hero.x, en.y - state.hero.y);
+      if (d < bestD) { bestD = d; best = en; }
+    });
+    if (best) selectedTarget = best;
+  }
+
+  if (state.autoHunt && selectedTarget && selectedTarget.hp > 0) {
+    const dHeroToEnemy = Math.hypot(selectedTarget.x - state.hero.x, selectedTarget.y - state.hero.y);
+    if (dHeroToEnemy > 165) {
+      state.hero.tx = selectedTarget.x;
+      state.hero.ty = selectedTarget.y + 135;
+    }
+  }
+
+  // 선봉 골렘 이동
+  let gxTarget = state.hero.x - 52, gyTarget = state.hero.y - 45;
+  if (selectedTarget && selectedTarget.hp > 0) {
+    gxTarget = selectedTarget.x - 42;
+    gyTarget = selectedTarget.y + 8;
+  }
+  const gdx = gxTarget - state.golem.x;
+  const gdy = gyTarget - state.golem.y;
+  const gdist = Math.hypot(gdx, gdy);
+  state.golem.moving = gdist > 4;
+  if (state.golem.moving) {
+    state.golem.x += (gdx / gdist) * Math.min(285 * dt, gdist);
+    state.golem.y += (gdy / gdist) * Math.min(285 * dt, gdist);
+    updateDirectionState(state.golem, gdx, gdy);
+    if (Math.random() < 0.35) dustParticles.push({ x: state.golem.x, y: state.golem.y + 32, r: 6, life: 0.4 });
+  }
+  if (state.golem.atkAnim > 0) {
+    state.golem.atkAnim = Math.max(0, state.golem.atkAnim - dt);
+    state.golem.frame = Math.min(7, Math.floor((1 - state.golem.atkAnim / 0.65) * 8));
+  } else if (state.golem.moving) {
+    state.golem.animT += dt;
+    if (state.golem.animT >= 0.095) { state.golem.animT = 0; state.golem.frame = (state.golem.frame + 1) % 8; }
+  } else {
+    state.golem.frame = 0;
+  }
+
+  // 선봉 포획 신수 이동
+  while (state.companionPos.length < state.companions.length) {
+    state.companionPos.push({ x: state.hero.x + 45, y: state.hero.y - 40, animPhase: 0, flip: false, lunge: 0 });
+  }
+  state.companions.forEach((comp, idx) => {
+    const cp = state.companionPos[idx];
+    cp.animPhase += dt * 7;
+    if (cp.lunge > 0) cp.lunge = Math.max(0, cp.lunge - dt * 3.5);
+    const angleOffset = (idx - 0.5) * 1.1;
+    let cxT = state.hero.x + Math.cos(angleOffset - Math.PI / 2) * 65;
+    let cyT = state.hero.y + Math.sin(angleOffset - Math.PI / 2) * 65;
+    if (selectedTarget && selectedTarget.hp > 0) {
+      cxT = selectedTarget.x + (idx === 0 ? 42 : idx === 1 ? 0 : -42);
+      cyT = selectedTarget.y + (idx === 1 ? -38 : 26);
+    }
+    const cdx = cxT - cp.x, cdy = cyT - cp.y;
+    const cdist = Math.hypot(cdx, cdy);
+    if (cdist > 4) {
+      cp.x += (cdx / cdist) * Math.min(300 * dt, cdist);
+      cp.y += (cdy / cdist) * Math.min(300 * dt, cdist);
+      cp.flip = cdx < 0;
+    }
+  });
+
+  // 선봉 골렘 & 신수 자동 교전
+  state._atkClock = (state._atkClock || 0) + dt;
+  if (state._atkClock >= 0.8) {
+    state._atkClock = 0;
+    const target = selectedTarget || enemies.find(en => Math.hypot(en.x - state.golem.x, en.y - state.golem.y) < 140);
+    if (target && target.hp > 0) {
+      if (Math.hypot(target.x - state.golem.x, target.y - state.golem.y) < 145 && state.golemHp > 0) {
+        state.golem.atkAnim = 0.65;
+        state.golem.flip = target.x < state.golem.x;
+        damageEnemy(target, Math.floor((state.golemAtk + state.star * 12) * getLoyaltyBonuses().atkMult), '#93c5fd');
+      }
+      state.companions.forEach((comp, idx) => {
+        const cp = state.companionPos[idx];
+        if (cp && Math.hypot(target.x - cp.x, target.y - cp.y) < 145) {
+          cp.lunge = 1.0;
+          cp.flip = target.x < cp.x;
+          const gFactor = comp.growthFactor || 1.0;
+          // 구간명품과 신살잠재 개체는 군주의 레벨과 강화에 비례해 잠재력이 폭발적으로 개방됨!
+          let scaledAtk = Math.floor((comp.atk * 1.15 + state.lv * 14 * gFactor) * (1 + state.star * 0.14 * gFactor) * getLoyaltyBonuses().atkMult);
+          let dmgColor = '#4ade80';
+          if (comp.isGodslayer) {
+            const isDivineTarget = target.isUniqueApex || target.isBossInvasion || (target.proto && (target.proto.tier === '신화군주' || target.proto.lv >= 80));
+            if (isDivineTarget) {
+              scaledAtk = Math.floor(scaledAtk * 3.2);
+              dmgColor = '#f472b6';
+            } else {
+              scaledAtk = Math.floor(scaledAtk * 1.65);
+              dmgColor = '#e879f9';
+            }
+          } else if (comp.isAce) {
+            scaledAtk = Math.floor(scaledAtk * 1.35);
+            dmgColor = '#38bdf8';
+          }
+          damageEnemy(target, scaledAtk, dmgColor);
+        }
+      });
+    }
+  }
+
+  // 야생 몬스터 + 유일신수(특수 광역 오라 폭발 패턴 포함) AI
+  const aggroRange = isBloodMoon ? 390 : isNight ? 310 : 250;
+  const nightAtkMult = isBloodMoon ? 1.35 : isNight ? 1.15 : 1.0;
+
+  enemies.forEach(en => {
+    en.atkTimer += dt;
+    en.animPhase += dt * (en.isUniqueApex ? 6.5 : 5.2);
+    if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
+    if (en.lunge > 0) en.lunge = Math.max(0, en.lunge - dt * 3.5);
+
+    if (en.isBossInvasion) {
+      const dGate = Math.hypot(en.x - 0, en.y - 360);
+      if (dGate > 45 && Math.hypot(en.x - state.golem.x, en.y - state.golem.y) > 70) {
+        en.y -= 36 * dt;
+      } else if (en.atkTimer >= 1.2) {
+        en.atkTimer = 0;
+        en.lunge = 1.0;
+        if (Math.hypot(en.x - state.golem.x, en.y - state.golem.y) < 110 && state.golemHp > 0) {
+          state.golemHp = Math.max(0, state.golemHp - en.proto.atk);
+          addFloatText(state.golem.x, state.golem.y - 40, `-${en.proto.atk}`, '#fca5a5');
+        } else {
+          state.gateHp = Math.max(0, state.gateHp - en.proto.atk);
+          addFloatText(0, 340, `성벽 피격 -${en.proto.atk}`, '#ef4444');
+        }
+      }
+    } else {
+      const dGolem = Math.hypot(en.x - state.golem.x, en.y - state.golem.y);
+
+      // [유일 신수] 전용 광역 오라 폭발 패턴
+      if (en.isUniqueApex && dGolem < 240) {
+        en.specialSkillTimer = (en.specialSkillTimer || 4.5) - dt;
+        if (en.specialSkillTimer <= 0) {
+          en.specialSkillTimer = 4.8;
+          screenShake = 0.35;
+          slashEffects.push({ x: en.x, y: en.y, r: 210, color: en.apexDef.auraColor, life: 0.55 });
+          const burst = Math.floor(en.proto.atk * 1.5);
+          state.golemHp = Math.max(0, state.golemHp - burst);
+          addFloatText(en.x, en.y - 75, `💥 ${en.apexDef.title} 오라 폭발 -${burst}!`, en.apexDef.auraColor);
+        }
+      }
+
+      if (dGolem < aggroRange && Math.hypot(state.golem.x, state.golem.y) > 920) {
+        en.flip = state.golem.x < en.x;
+        if (dGolem > 62) {
+          const chaseSpd = en.isUniqueApex ? 82 : (isBloodMoon ? 85 : 68);
+          en.x += ((state.golem.x - en.x) / dGolem) * chaseSpd * dt;
+          en.y += ((state.golem.y - en.y) / dGolem) * chaseSpd * dt;
+        } else if (en.atkTimer >= 1.25) {
+          en.atkTimer = 0;
+          en.lunge = 1.0;
+          const rawAtk = Math.floor(en.proto.atk * nightAtkMult);
+          if (state.golemHp > 0) {
+            const absorbed = Math.ceil(rawAtk * 0.85);
+            const heroDmg = Math.max(0, rawAtk - absorbed - Math.floor(state.def * 0.4));
+            state.golemHp = Math.max(0, state.golemHp - absorbed);
+            state.hp = Math.max(1, state.hp - heroDmg);
+            addFloatText(state.golem.x, state.golem.y - 35, `🛡️선봉방어 -${absorbed}`, '#60a5fa');
+          } else {
+            const heroDmg = Math.max(2, rawAtk - Math.floor(state.def * 0.3));
+            state.hp -= heroDmg;
+            addFloatText(state.hero.x, state.hero.y - 35, `-${heroDmg}`, '#ef4444');
+            if (state.hp <= 0) {
+              state.hp = state.maxHp;
+              teleportHome();
+              showToast('⚠️ 선봉 골렘이 쓰러져 군주가 성역으로 긴급 귀환했습니다!');
+            }
+          }
+        }
+      } else {
+        en.wanderTimer -= dt;
+        if (en.wanderTimer <= 0) {
+          en.wanderTimer = 1.6 + Math.random() * 2.4;
+          en.wanderAng = Math.random() * Math.PI * 2;
+        }
+        const wx = Math.cos(en.wanderAng) * 26 * dt;
+        const wy = Math.sin(en.wanderAng) * 26 * dt;
+        if (Math.hypot((en.x + wx) - en.homeX, (en.y + wy) - en.homeY) < 180) {
+          en.x += wx; en.y += wy; en.flip = wx < 0;
+        } else {
+          en.wanderAng += Math.PI;
+        }
+      }
+    }
+  });
+
+  dustParticles.forEach(p => { p.y -= 8 * dt; p.r += 6 * dt; p.life -= dt; });
+  dustParticles = dustParticles.filter(p => p.life > 0);
+  slashEffects.forEach(s => { s.life -= dt; });
+  slashEffects = slashEffects.filter(s => s.life > 0);
+  floatingTexts.forEach(ft => { ft.y -= 28 * dt; ft.life -= dt; });
+  floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+  document.getElementById('uiLv').textContent = state.lv;
+  document.getElementById('uiCp').textContent = getTotalCombatPower().toLocaleString();
+  document.getElementById('uiGem').textContent = state.gem.toLocaleString();
+  document.getElementById('uiWood').textContent = state.wood.toLocaleString();
+  document.getElementById('uiStone').textContent = state.stone.toLocaleString();
+  document.getElementById('uiMeat').textContent = state.meat.toLocaleString();
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt('uiGolemHp', `${Math.round((state.golemHp / state.golemMaxHp) * 100)}%`);
+  setTxt('uiHpText', `${state.hp}/${state.maxHp}`);
+  setTxt('uiExpText', `${state.exp}/${state.maxExp}`);
+  document.getElementById('uiDexCount').textContent = Object.keys(state.captured).length;
+  document.getElementById('uiStar').textContent = state.star;
+  document.getElementById('uiEventCount').textContent = Object.keys(state.eventsCleared).length;
+  document.getElementById('uiUniqueCount').textContent = Object.values(state.uniqueOwners).filter(v => v === 'player').length;
+  document.getElementById('uiHiddenCount').textContent = Object.keys(state.hiddenCleared).length;
+  document.getElementById('uiPrestige').textContent = state.prestige.toLocaleString();
+  document.getElementById('uiTitleRank').textContent = getPrestigeRankTitle(state.prestige);
+  document.getElementById('uiSquadCount').textContent = state.companions.length;
+  document.getElementById('uiLoyalCount').textContent = getLoyaltyBonuses().totalFollowers;
+  const rcEl = document.getElementById('uiRepairCost'); if (rcEl) rcEl.textContent = getRepairStoneCost();
+}
+
+function addFloatText(x, y, text, color) {
+  floatingTexts.push({ x, y, text, color, life: 1.1 });
+}
+
+// ==========================================
+// 11. 실시간 레이더 미니맵 (유일신수 금빛 별표시 + 25 AI 왕국 + 몬스터)
+// ==========================================
+function renderMinimap() {
+  if (!state.minimapOpen) return;
+  const mw = miniCanvas.width, mh = miniCanvas.height;
+  mctx.clearRect(0, 0, mw, mh);
+  mctx.fillStyle = '#0f172a';
+  mctx.fillRect(0, 0, mw, mh);
+
+  const toMini = (wx, wy) => ({
+    x: ((wx / WORLD_HALF) * 0.5 + 0.5) * mw,
+    y: ((wy / WORLD_HALF) * 0.5 + 0.5) * mh
+  });
+
+  REALMS.forEach(r => {
+    const p = toMini(r.cx, r.cy);
+    const rad = (r.radius / (WORLD_HALF * 2)) * mw;
+    mctx.fillStyle = r.color + '2e';
+    mctx.strokeStyle = r.color + '77';
+    mctx.lineWidth = 1;
+    mctx.beginPath(); mctx.arc(p.x, p.y, rad, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+  });
+
+  state.rivals.forEach(rv => {
+    if (rv.relation === 'conquered') return;
+    const rp = toMini(rv.x, rv.y);
+    mctx.fillStyle = rv.relation === 'ally' ? '#4ade80' : rv.relation === 'hostile' ? '#fb923c' : '#94a3b8';
+    mctx.fillRect(rp.x - 2, rp.y - 2, 4, 4);
+  });
+
+  const homeP = toMini(0, 0);
+  mctx.fillStyle = '#fde047';
+  mctx.fillRect(homeP.x - 4, homeP.y - 4, 8, 8);
+
+  enemies.forEach(en => {
+    const ep = toMini(en.x, en.y);
+    if (en.isUniqueApex) {
+      // 전 대륙 단 1마리뿐인 유일신수는 미니맵에서 맥동하는 별빛 마커로 표시!
+      const pulse = 3.5 + Math.sin(globalClock * 8) * 1.5;
+      mctx.fillStyle = en.apexDef.auraColor;
+      mctx.beginPath(); mctx.arc(ep.x, ep.y, pulse, 0, Math.PI * 2); mctx.fill();
+      mctx.strokeStyle = '#fff'; mctx.lineWidth = 1; mctx.stroke();
+    } else {
+      mctx.fillStyle = en.isBossInvasion ? '#ff0055' : '#ef4444';
+      mctx.fillRect(ep.x - 1.2, ep.y - 1.2, 2.4, 2.4);
+    }
+  });
+
+  const gp = toMini(state.golem.x, state.golem.y);
+  mctx.fillStyle = '#38bdf8';
+  mctx.beginPath(); mctx.arc(gp.x, gp.y, 2.5, 0, Math.PI * 2); mctx.fill();
+
+  const hp = toMini(state.hero.x, state.hero.y);
+  mctx.fillStyle = '#facc15';
+  mctx.beginPath(); mctx.arc(hp.x, hp.y, 3.5, 0, Math.PI * 2); mctx.fill();
+  mctx.strokeStyle = '#ffffffaa';
+  mctx.strokeRect(hp.x - 9, hp.y - 7, 18, 14);
+}
+
+// ==========================================
+// 12. 메인 월드 렌더링 ([유일 신수] 전용 이중 회전 오라 & 번개 이펙트 포함)
+// ==========================================
+function drawAnimatedSheetActor(sheetImg, fallbackImg, ent, drawW, drawH, yOffset) {
+  if (sheetImg) {
+    const fw = sheetImg.width / 8;
+    const fh = sheetImg.height / 4;
+    const row = ent.atkAnim > 0 ? 2 : ent.dir;
+    const col = ent.frame % 8;
+    ctx.save();
+    if (ent.flip) ctx.scale(-1, 1);
+    ctx.drawImage(sheetImg, col * fw + 4, row * fh + 4, fw - 8, fh - 8, -drawW / 2, yOffset, drawW, drawH);
+    ctx.restore();
+  } else if (fallbackImg) {
+    const bob = ent.moving ? Math.abs(Math.sin(globalClock * 14)) * -6 : Math.sin(globalClock * 4) * -2;
+    ctx.save();
+    if (ent.flip) ctx.scale(-1, 1);
+    ctx.drawImage(fallbackImg, -drawW / 2, yOffset + bob, drawW, drawH);
+    ctx.restore();
+  }
+}
+
+function drawUniqueApexAura(en, size) {
+  const def = en.apexDef;
+  ctx.save();
+  // 1) 바닥 신화 마법진 링 (회전)
+  ctx.rotate(globalClock * 1.4);
+  const auraR = size * 0.56;
+  const grad = ctx.createRadialGradient(0, 0, auraR * 0.15, 0, 0, auraR);
+  grad.addColorStop(0, def.auraInner + '88');
+  grad.addColorStop(0.6, def.auraColor + '44');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(0, 0, auraR, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = def.auraColor;
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([14, 8]);
+  ctx.beginPath(); ctx.arc(0, 0, auraR * 0.88, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 2) 공전하는 6개의 신화 결정체 파티클
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + globalClock * 2.2;
+    const px = Math.cos(a) * auraR * 0.92;
+    const py = Math.sin(a) * auraR * 0.45;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSpriteEntity(en, customBadge = null) {
+  const p = en.proto;
+  const size = 74 * p.scale;
+  const phase = en.animPhase || 0;
+  const bobY = Math.abs(Math.sin(phase)) * -6.5;
+  const stretchX = 1 + Math.cos(phase * 2) * 0.055;
+  const stretchY = 1 - Math.cos(phase * 2) * 0.055;
+  const lungeOffset = (en.lunge || 0) * (en.flip ? -16 : 16);
+
+  ctx.save();
+  ctx.translate(en.x + lungeOffset, en.y);
+
+  // [유일 신수], [신살잠재(Lv.48)], [구간명품(Ace)] 전용 오라 렌더링!
+  if (en.isUniqueApex) {
+    drawUniqueApexAura(en, size);
+  } else if (p.isGodslayer) {
+    // 중간 체급이지만 신에 대항할 잠재력을 품은 진홍·자수정 이중 불꽃 오라!
+    ctx.save();
+    ctx.rotate(-globalClock * 2.1);
+    const gR = size * 0.54;
+    const gg = ctx.createRadialGradient(0, 0, gR * 0.1, 0, 0, gR);
+    gg.addColorStop(0, 'rgba(244, 114, 182, 0.55)');
+    gg.addColorStop(0.65, 'rgba(168, 85, 247, 0.28)');
+    gg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(0, 0, gR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 2.8;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath(); ctx.arc(0, 0, gR * 0.85, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  } else if (p.isAce) {
+    // 각 레벨 구간에서 '좋다'고 느껴지는 시안·에메랄드 빛 오라
+    ctx.save();
+    const aR = size * 0.46;
+    const ag = ctx.createRadialGradient(0, 0, aR * 0.15, 0, 0, aR);
+    ag.addColorStop(0, 'rgba(56, 189, 248, 0.38)');
+    ag.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = ag;
+    ctx.beginPath(); ctx.arc(0, 0, aR, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = 'rgba(0,0,0,0.34)';
+  ctx.beginPath();
+  ctx.ellipse(0, size * 0.36, size * (0.36 - Math.abs(bobY) * 0.008), size * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(0, bobY);
+  if (en.flip) ctx.scale(-1, 1);
+  ctx.scale(stretchX, stretchY);
+  if (en.hitFlash > 0) ctx.filter = 'brightness(2.3)';
+  else if (en.isUniqueApex) ctx.filter = `drop-shadow(0 0 12px ${en.apexDef.auraColor})`;
+
+  if (en.useBossSprite && SPRITES.boss) {
+    ctx.drawImage(SPRITES.boss, -size * 0.58, -size * 0.74, size * 1.16, size * 1.16);
+  } else if (p.singleSprite && SPRITES[p.singleSprite]) {
+    ctx.drawImage(SPRITES[p.singleSprite], -size * 0.56, -size * 0.72, size * 1.12, size * 1.12);
+  } else if (p.sheet === 'monsters_all' && SPRITES.monsters_all) {
+    const sw = SPRITES.monsters_all.width / 10;
+    const sh = SPRITES.monsters_all.height / 5;
+    ctx.drawImage(SPRITES.monsters_all, p.col * sw + 4, p.row * sh + 4, sw - 8, sh - 16, -size * 0.5, -size * 0.65, size, size);
+  } else if (p.sheet === 'monsters_blue' && SPRITES.monsters_blue) {
+    const sw = SPRITES.monsters_blue.width / 5;
+    const sh = SPRITES.monsters_blue.height / 3;
+    ctx.drawImage(SPRITES.monsters_blue, p.col * sw + 8, p.row * sh + 8, sw - 16, sh - 22, -size * 0.5, -size * 0.65, size, size);
+  } else if (p.sheet === 'dragons' && SPRITES.dragons) {
+    const sw = SPRITES.dragons.width / 6;
+    const sh = SPRITES.dragons.height / 6;
+    ctx.drawImage(SPRITES.dragons, p.col * sw, p.row * sh, sw, sh, -size * 0.6, -size * 0.7, size * 1.2, size * 1.2);
+  } else {
+    ctx.fillStyle = `hsl(${p.hue}, 65%, 52%)`;
+    ctx.strokeStyle = '#241914';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.roundRect(-size * 0.28, -size * 0.45, size * 0.56, size * 0.65, 14);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!customBadge) {
+    const barW = Math.max(58, size * 0.8);
+    ctx.fillStyle = 'rgba(0,0,0,0.78)';
+    ctx.fillRect(-barW / 2, -size * 0.78 + bobY * 0.4, barW, 8);
+    ctx.fillStyle = en.isUniqueApex ? en.apexDef.auraColor : en.isBossInvasion ? '#ef4444' : p.isGodslayer ? '#f472b6' : p.tier === '신화군주' ? '#f59e0b' : p.isAce ? '#2dd4bf' : p.tier === '정예' ? '#38bdf8' : '#22c55e';
+    ctx.fillRect(-barW / 2 + 1, -size * 0.78 + 1 + bobY * 0.4, (barW - 2) * Math.max(0, en.hp / en.maxHp), 6);
+  }
+
+  ctx.font = en.isUniqueApex ? 'bold 13px sans-serif' : 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = customBadge ? '#86efac' : en.isUniqueApex ? '#fde047' : p.isGodslayer ? '#f9a8d4' : p.isAce ? '#67e8f9' : '#fff';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 3.2;
+  const tierPrefix = (!customBadge && !en.isUniqueApex && p.tier !== '일반') ? `[${p.tier}] ` : '';
+  const label = customBadge || `${tierPrefix}Lv.${p.lv} ${p.name}`;
+  ctx.strokeText(label, 0, -size * 0.85 + bobY * 0.4);
+  ctx.fillText(label, 0, -size * 0.85 + bobY * 0.4);
+  ctx.restore();
+}
+
+
+function drawMapProp(col, row, x, y, w, h) {
+  if (!SPRITES.map_props) return false;
+  const cw = SPRITES.map_props.width / 4;
+  const ch = SPRITES.map_props.height / 3;
+  ctx.drawImage(SPRITES.map_props, col * cw + 6, row * ch + 6, cw - 12, ch - 12, x - w / 2, y - h * 0.78, w, h);
+  return true;
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  const shakeX = screenShake > 0 ? (Math.random() - 0.5) * 14 : 0;
+  const shakeY = screenShake > 0 ? (Math.random() - 0.5) * 14 : 0;
+  ctx.translate(W / 2 + shakeX, H / 2 + shakeY);
+  ctx.scale(CAM_ZOOM, CAM_ZOOM);
+  ctx.translate(-state.hero.x, -state.hero.y);
+
+  const viewW = W / CAM_ZOOM;
+  const viewH = H / CAM_ZOOM;
+  const tileSize = 180;
+  const startX = Math.floor((state.hero.x - viewW / 2) / tileSize) * tileSize - tileSize;
+  const endX = state.hero.x + viewW / 2 + tileSize;
+  const startY = Math.floor((state.hero.y - viewH / 2) / tileSize) * tileSize - tileSize;
+  const endY = state.hero.y + viewH / 2 + tileSize;
+
+  const hasTileSheet = !!SPRITES.map_tiles;
+  const tw = hasTileSheet ? SPRITES.map_tiles.width / 4 : 0;
+  const th = hasTileSheet ? SPRITES.map_tiles.height / 2 : 0;
+
+  for (let gx = startX; gx < endX; gx += tileSize) {
+    for (let gy = startY; gy < endY; gy += tileSize) {
+      const dOrigin = Math.hypot(gx + tileSize * 0.5, gy + tileSize * 0.5);
+      if (hasTileSheet) {
+        let tc = 1, tr = 0;
+        if (Math.abs(gx) <= 440 && Math.abs(gy) <= 380) {
+          // 왕국 성벽 내부는 따뜻한 사암 포석 광장 타일!
+          tc = 0; tr = 0;
+        } else if (dOrigin < 920) {
+          // 성역 외곽 초원 타일
+          tc = 1; tr = 0;
+        } else {
+          const r = REALMS[state.activeRealm];
+          tc = r.tileCol; tr = r.tileRow;
+        }
+        ctx.drawImage(SPRITES.map_tiles, tc * tw + 2, tr * th + 2, tw - 4, th - 4, gx, gy, tileSize + 1, tileSize + 1);
+      } else {
+        const isAlt = ((Math.abs(gx / tileSize) + Math.abs(gy / tileSize)) % 2) === 0;
+        if (dOrigin < 900) {
+          ctx.fillStyle = isAlt ? '#6aa154' : '#5e9249';
+        } else {
+          const r = REALMS[state.activeRealm];
+          ctx.fillStyle = isAlt ? r.bg : r.grid;
+        }
+        ctx.fillRect(gx, gy, tileSize, tileSize);
+      }
+    }
+  }
+
+  if (state.activeDungeon) {
+    // 히든 던전 내부 결전장 아레나 바닥 & 퇴장 안내
+    const ax = -5800, ay = 5800;
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(ax - 700, ay - 700, 1400, 1400);
+    ctx.strokeStyle = '#c084fc';
+    ctx.lineWidth = 12;
+    ctx.strokeRect(ax - 420, ay - 360, 840, 720);
+    ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#f5d0fe';
+    ctx.fillText(`🌀 ${state.activeDungeon.dungeon.name} (Lv.${state.activeDungeon.dungeon.bossLv} 히든 결전장)`, ax, ay - 310);
+  } else {
+    // 전 대륙 32개 히든 던전 출입구 포탈 렌더링
+    HIDDEN_DUNGEONS.forEach(dg => {
+      if (Math.abs(dg.x - state.hero.x) > viewW || Math.abs(dg.y - state.hero.y) > viewH) return;
+      const cleared = !!state.hiddenCleared[dg.id];
+      ctx.save();
+      ctx.translate(dg.x, dg.y);
+      ctx.rotate(globalClock * 1.8);
+      ctx.strokeStyle = cleared ? '#4ade80' : '#c084fc';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(dg.x, dg.y);
+      if (!drawMapProp(2, 0, 0, 18, 118, 118)) {
+        ctx.fillStyle = cleared ? 'rgba(20, 83, 45, 0.85)' : 'rgba(76, 29, 149, 0.88)';
+        ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(cleared ? '✅' : '🌀', 0, 7);
+      }
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = cleared ? '#86efac' : '#f3e8ff';
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+      const dLabel = `${cleared ? '✅' : '🌀'} ${dg.name} (Lv.${dg.bossLv})`;
+      ctx.strokeText(dLabel, 0, -68); ctx.fillText(dLabel, 0, -68);
+      ctx.restore();
+    });
+  }
+
+  LANDMARKS.forEach(lm => {
+    if (Math.abs(lm.x - state.hero.x) > viewW || Math.abs(lm.y - state.hero.y) > viewH) return;
+    const sz = 112 * (lm.scale || 1.0);
+    if (!drawMapProp(lm.propCol ?? 1, lm.propRow ?? 1, lm.x, lm.y, sz, sz)) {
+      ctx.font = '32px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(lm.icon, lm.x, lm.y);
+    }
+    if (lm.label) {
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.8;
+      ctx.strokeText(lm.label, lm.x, lm.y + 22); ctx.fillText(lm.label, lm.x, lm.y + 22);
+    }
+  });
+
+  state.rivals.forEach(rv => {
+    if (Math.abs(rv.x - state.hero.x) < viewW && Math.abs(rv.y - state.hero.y) < viewH) {
+      ctx.save();
+      ctx.translate(rv.x, rv.y);
+      drawMapProp(0, 0, 0, 26, 152, 152);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = rv.relation === 'ally' ? '#4ade80' : rv.relation === 'hostile' ? '#ef4444' : '#d4af37';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(-68, -112, 136, 42, 9); ctx.fill(); ctx.stroke();
+      const relTxt = rv.relation === 'ally' ? '🤝혈맹(조공)' : rv.relation === 'hostile' ? '⚔️적대(공성)' : rv.relation === 'conquered' ? '👑속국편입' : '🏳️중립(공성)';
+      ctx.font = 'bold 10.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fde047';
+      ctx.fillText(`🏰 ${rv.name} (Lv.${rv.lv})`, 0, -96);
+      ctx.fillStyle = '#fff'; ctx.font = '9.5px sans-serif';
+      ctx.fillText(`${relTxt} · 전력 ${rv.power.toLocaleString()}`, 0, -82);
+      if (rv.relation !== 'conquered' && rv.relation !== 'ally') {
+        const cHp = rv.castleHp || 2000, cMax = rv.castleMaxHp || 2000;
+        ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(-48, -68, 96, 7);
+        ctx.fillStyle = '#f59e0b'; ctx.fillRect(-47, -67, 94 * Math.max(0, cHp / cMax), 5);
+      }
+      ctx.restore();
+    }
+  });
+
+  // 웅장한 이중 석조 성벽 + 4모서리 망루 + 중앙 대리석 분수 광장!
+  ctx.strokeStyle = '#57534e';
+  ctx.lineWidth = 22;
+  ctx.strokeRect(-430, -370, 860, 740);
+  ctx.strokeStyle = '#e7e5e4';
+  ctx.lineWidth = 12;
+  ctx.setLineDash([28, 10]);
+  ctx.strokeRect(-430, -370, 860, 740);
+  ctx.setLineDash([]);
+
+  // 4개 모서리 석조 감시 망루 (col=0, row=2)
+  [[-430, -355], [430, -355], [-430, 385], [430, 385]].forEach(([tx, ty]) => {
+    drawMapProp(0, 2, tx, ty, 118, 118);
+  });
+
+  // 성문 앞 대리석 분수 광장 (col=2, row=2)
+  drawMapProp(2, 2, 0, 195, 126, 126);
+
+  if (SPRITES.castle) ctx.drawImage(SPRITES.castle, -195, -345, 390, 370);
+
+  // 영지 시설 4채를 2.5D 석조 길드하우스/보급창고 건물로 렌더링!
+  state.facilities.forEach((f, idx) => {
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    const pCol = idx === 3 ? 0 : (idx === 2 ? 1 : 1);
+    const pRow = idx === 3 ? 0 : (idx === 2 ? 0 : 2);
+    if (!drawMapProp(pCol, pRow, 0, 18, 116, 116)) {
+      ctx.fillStyle = 'rgba(92, 45, 16, 0.92)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(-54, -24, 108, 48, 12); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.beginPath(); ctx.roundRect(-56, -78, 112, 22, 8); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${f.icon} ${f.name} Lv.${f.lv}`, 0, -63);
+    ctx.restore();
+  });
+
+  if (SPRITES.wagon) ctx.drawImage(SPRITES.wagon, 190, 80, 115, 115);
+  ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText('🛒 왕실 보급마차 (클릭 회수)', 245, 76);
+  ctx.fillText('🛒 왕실 보급마차 (클릭 회수)', 245, 76);
+
+  dustParticles.forEach(p => {
+    ctx.fillStyle = `rgba(235, 225, 200, ${Math.min(0.65, p.life * 1.5)})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  });
+
+  CITIZENS.forEach(c => {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    const bob = c.frame === 1 ? -3 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.ellipse(0, 22, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+    if (SPRITES.citizens_sheet) {
+      const cw = SPRITES.citizens_sheet.width / 4;
+      const ch = SPRITES.citizens_sheet.height / 2;
+      const col = c.colBase + c.frame;
+      ctx.save();
+      if (c.flip) ctx.scale(-1, 1);
+      ctx.drawImage(SPRITES.citizens_sheet, col * cw + 6, c.row * ch + 6, cw - 12, ch - 12, -32, -46 + bob, 64, 70);
+      ctx.restore();
+    }
+    ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
+    ctx.strokeText(c.role, 0, -48 + bob); ctx.fillText(c.role, 0, -48 + bob);
+    ctx.restore();
+  });
+
+  enemies.forEach(en => {
+    if (Math.abs(en.x - state.hero.x) < viewW * 0.85 && Math.abs(en.y - state.hero.y) < viewH * 0.85) {
+      drawSpriteEntity(en);
+    }
+  });
+
+  state.companions.forEach((comp, idx) => {
+    const cp = state.companionPos[idx] || { x: state.hero.x + 45, y: state.hero.y - 35, animPhase: globalClock * 6, flip: false, lunge: 0 };
+    const isApex = comp.tier === '유일신수';
+    drawSpriteEntity(
+      {
+        proto: { ...comp, scale: isApex ? 1.15 : 0.84 },
+        x: cp.x, y: cp.y, hp: 100, maxHp: 100,
+        animPhase: cp.animPhase, flip: cp.flip, lunge: cp.lunge,
+        isUniqueApex: isApex,
+        apexDef: isApex ? { auraColor: '#fde047', auraInner: '#ffffff' } : null
+      },
+      isApex ? `🌟 [유일파트너] ${comp.name}` : `🐾 [선봉신수] ${comp.name}`
+    );
+  });
+
+  // 선봉 태초의 수호 골렘
+  ctx.save();
+  ctx.translate(state.golem.x, state.golem.y);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(0, 34, 34, 12, 0, 0, Math.PI * 2); ctx.fill();
+  drawAnimatedSheetActor(SPRITES.golem_sheet, SPRITES.pet_golem, state.golem, 114, 114, -76);
+  ctx.fillStyle = '#93c5fd'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText('🗿 선봉 수호 골렘 [S]', 0, -80); ctx.fillText('🗿 선봉 수호 골렘 [S]', 0, -80);
+  ctx.restore();
+
+  // 후방 지휘 군주 (올림푸스 왕세자)
+  ctx.save();
+  ctx.translate(state.hero.x, state.hero.y);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(0, 30, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+  drawAnimatedSheetActor(SPRITES.hero_sheet, SPRITES.hero_prince, state.hero, 94, 96, -66);
+  ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText(`👑 Lv.${state.lv} 올림푸스 군주`, 0, -70); ctx.fillText(`👑 Lv.${state.lv} 올림푸스 군주`, 0, -70);
+  ctx.restore();
+
+  slashEffects.forEach(s => {
+    ctx.save();
+    ctx.strokeStyle = s.color; ctx.lineWidth = 5;
+    ctx.globalAlpha = Math.max(0, s.life * 2);
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (1.2 - s.life), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  });
+
+  floatingTexts.forEach(ft => {
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = ft.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+    ctx.strokeText(ft.text, ft.x, ft.y); ctx.fillText(ft.text, ft.x, ft.y);
+  });
+
+  ctx.restore();
+
+  // 밤 / 붉은 달 화면 분위기 필터
+  if (state.timeOfDay >= 95) {
+    ctx.fillStyle = 'rgba(127, 29, 29, 0.22)';
+    ctx.fillRect(0, 0, W, H);
+  } else if (state.timeOfDay >= 60) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  renderMinimap();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ==========================================
+// 13. 유일신수 모달 & 외교/도감/강화 UI
+// ==========================================
+function toggleMinimap() {
+  state.minimapOpen = !state.minimapOpen;
+  miniCanvas.classList.toggle('hidden', !state.minimapOpen);
+  document.getElementById('btnToggleMap').textContent = state.minimapOpen ? '▲접기' : '▼지도';
+}
+function toggleTopHud() {
+  state.topCollapsed = !state.topCollapsed;
+  document.getElementById('topLeftCard').classList.toggle('hidden', state.topCollapsed);
+  document.getElementById('rightDock').classList.toggle('hidden', state.topCollapsed);
+}
+function toggleQuickDock() {
+  const rd = document.getElementById('rightDock');
+  const btn = document.getElementById('btnToggleQuick');
+  const isHidden = rd.classList.toggle('hidden');
+  if (btn) btn.textContent = isHidden ? '▼ 퀵메뉴 펼치기' : '▲ 퀵메뉴 접기';
+}
+function toggleAllMenus() {
+  state.allUiHidden = !state.allUiHidden;
+  const h = state.allUiHidden;
+  document.getElementById('hudTopWrap').classList.toggle('hidden', h);
+  document.getElementById('bottomDock').classList.toggle('hidden', h);
+  document.getElementById('worldTicker').classList.toggle('hidden', h);
+  document.getElementById('btnMasterHud').textContent = h ? '👁️ 메뉴 펼치기' : '👁️ 메뉴 접기';
+}
+function closeModals() {
+  document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open'));
+}
+function warpToUnique(uid) {
+  const target = enemies.find(e => e.uid === uid);
+  if (!target) { showToast('해당 유일 신수는 이미 포획되었거나 내일 다시 출현합니다.'); return; }
+  state.hero.x = target.x; state.hero.y = target.y + 150;
+  state.hero.tx = target.x; state.hero.ty = target.y + 150;
+  state.golem.x = target.x - 45; state.golem.y = target.y + 50;
+  selectedTarget = target;
+  closeModals();
+  showToast(`🌟 [유일 신수] ${target.proto.name}의 영역으로 진입했습니다! 체력 25% 이하로 깎아 봉인하세요!`);
+}
+function warpNearDungeon(id) {
+  const dg = HIDDEN_DUNGEONS.find(d => d.id === id);
+  if (!dg) return;
+  closeModals();
+  state.activeDungeon = null;
+  state.hero.x = dg.x; state.hero.y = dg.y + 85;
+  state.hero.tx = dg.x; state.hero.ty = dg.y + 85;
+  state.golem.x = dg.x - 40; state.golem.y = dg.y + 35;
+  state.companionPos.forEach((cp, idx) => { cp.x = dg.x + (idx - 1.5) * 40; cp.y = dg.y + 35; });
+  showToast(`🧭 [${dg.name}] 출입구 앞에 도착했습니다! 소용돌이 포탈을 터치해 입장하세요!`);
+}
+
+function openModal(id) {
+  closeModals();
+  if (id === 'dungeonModal') {
+    const exitHtml = state.activeDungeon
+      ? `<div class="item-card" style="border-color:#ef4444; margin-bottom:10px;">
+           <b>현재 [${state.activeDungeon.dungeon.name}] 내부 결전 진행 중!</b><br>
+           <button class="btn-pill btn-red" style="margin-top:6px;" onclick="exitHiddenDungeon(false); closeModals();">🚪 던전 밖으로 철수하기</button>
+         </div>`
+      : '';
+    document.getElementById('dungeonBody').innerHTML = exitHtml + `
+      <p style="color:#e9d5ff; margin-bottom:10px;">8대 대륙 곳곳에 <b>32개의 히든 던전 출입구(🌀)</b>가 숨겨져 있습니다. 4마리 정예 편대를 이끌고 입장해 히든 보스를 격파·포획하면 <b>위상(Prestige)</b>과 전 부대 전투력이 폭발적으로 상승합니다!</p>
+      <div class="grid-list">${HIDDEN_DUNGEONS.map(dg => {
+        const cleared = !!state.hiddenCleared[dg.id];
+        const r = REALMS[dg.realmId];
+        return `<div class="item-card" style="border-color:${cleared ? '#4ade80' : '#a855f7'}">
+          <div style="font-size:10.5px; color:#fde047;">${r.name} · Lv.${dg.bossLv}</div>
+          <div style="font-weight:bold; margin:2px 0;">${dg.name}</div>
+          <div style="font-size:10px; color:#d8b4fe;">보스: ${dg.bossProto.name}</div>
+          <div style="margin-top:5px; display:flex; gap:4px; justify-content:center;">
+            <button class="btn-pill btn-purple" onclick="warpNearDungeon(${dg.id})">🧭 출입구 이동</button>
+            <button class="btn-pill btn-gold" onclick="enterHiddenDungeon(${dg.id})">🌀 즉시돌입</button>
+          </div>
+          <div style="font-size:10px; margin-top:3px; color:${cleared ? '#86efac' : '#94a3b8'};">${cleared ? '✅ 정복 완료 (재도전 가능)' : '미정복'}</div>
+        </div>`;
+      }).join('')}</div>
+    `;
+  } else if (id === 'uniqueModal') {
+    document.getElementById('uniqueBody').innerHTML = `
+      <p style="color:#fecdd3; margin-bottom:10px;">전 대륙에 <b>오직 1마리씩만 존재</b>하는 최상위 신수입니다. 거대한 회전 오라를 두르고 있으며, 체력을 <b>25% 이하</b>로 낮춘 뒤 [🎯 포획영입]으로 영구 파트너로 삼을 수 있습니다.</p>
+      ${UNIQUE_APEX_DEFS.map(def => {
+        const owner = state.uniqueOwners[def.uid];
+        const live = enemies.find(e => e.uid === def.uid);
+        const r = REALMS[def.realmId];
+        let statusHtml = '';
+        if (owner === 'player') {
+          statusHtml = `<span style="color:#4ade80; font-weight:bold;">👑 올림푸스 군주 봉인 완료!</span>`;
+        } else if (live) {
+          statusHtml = `<button class="btn-pill btn-mythic" onclick="warpToUnique('${def.uid}')">⚔️ 추적 출정 (${r.name})</button>`;
+        } else {
+          statusHtml = `<span style="color:#94a3b8;">⏳ 다음 일차(${state.dayCount + 1}일차) 재출현 대기</span>`;
+        }
+        return `<div class="item-card" style="text-align:left; margin-bottom:8px; border-color:${def.auraColor}; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <b style="color:${def.auraColor};">${def.name}</b> <span style="color:#fde047;">(Lv.${def.lv})</span><br>
+            <small style="color:#e2e8f0;">${def.title} · 서식지: ${r.name}</small><br>
+            <small style="color:#86efac;">✨ 고유 오라 권능: ${def.passive}</small>
+          </div>
+          <div>${statusHtml}</div>
+        </div>`;
+      }).join('')}
+    `;
+  } else if (id === 'realmModal') {
+    document.getElementById('realmList').innerHTML = REALMS.map(r => `
+      <div class="item-card" style="text-align:left; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div><b>${r.prop} ${r.name}</b> <span style="color:#fde047;">(Lv.${r.minLv}~${r.maxLv})</span><br><small style="color:#94a3b8;">${r.desc}</small></div>
+        <button class="btn-pill btn-gold" onclick="warpRealm(${r.id})">대륙 워프</button>
+      </div>
+    `).join('');
+  } else if (id === 'dexModal') {
+    document.getElementById('dexGrid').innerHTML = MONSTERS_100.map(m => {
+      const cnt = state.captured[m.id] || 0;
+      const tierColor = m.isGodslayer ? '#f472b6' : m.tier === '신화군주' ? '#f59e0b' : m.isAce ? '#2dd4bf' : m.tier === '정예' ? '#38bdf8' : '#94a3b8';
+      const borderCol = m.isGodslayer ? '#f472b6' : m.isAce ? '#2dd4bf' : (cnt > 0 ? '#4ade80' : '#334155');
+      return `<div class="item-card" style="border-color:${borderCol}">
+        <div style="font-size:10.5px; color:${tierColor}; font-weight:bold;">[${m.tier}] Lv.${m.lv}</div>
+        <div style="font-weight:bold; margin:2px 0;">${m.name}</div>
+        <div style="font-size:10px; color:#cbd5e1; margin-bottom:3px;">ATK ${m.atk.toLocaleString()} · 성장잠재 x${m.growthFactor}</div>
+        ${m.trait ? `<div style="font-size:9.5px; color:${tierColor}; margin-bottom:3px;">${m.trait}</div>` : ''}
+        <div style="font-size:11px; color:${cnt > 0 ? '#86efac' : '#64748b'};">${cnt > 0 ? `선봉 영입: ${cnt}기` : '미포획'}</div>
+      </div>`;
+    }).join('');
+  } else if (id === 'forgeModal') {
+    const cost = (state.star + 1) * 45;
+    const rate = Math.max(18, 94 - state.star * 3);
+    document.getElementById('forgeBody').innerHTML = `
+      <div class="item-card" style="margin-bottom:10px;">
+        <h3 style="color:#fde047;">현재 왕실 무구 & 선봉 신수 코어: +${state.star}성</h3>
+        <p style="margin:6px 0;">성공 확률: <b>${rate}%</b> | 필요 다이아: <b>💎 ${cost}</b></p>
+        <button class="btn-pill btn-gold" onclick="doStarForce(${cost}, ${rate})">⚒️ 스타포스 강화 실행</button>
+      </div>
+    `;
+  } else if (id === 'kingdomModal') {
+    document.getElementById('kingdomBody').innerHTML = state.facilities.map((f, i) => `
+      <div class="item-card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; text-align:left;">
+        <div><b>${f.icon} ${f.name} (Lv.${f.lv})</b><br><small>3초당 자원 생산량 증가</small></div>
+        <button class="btn-pill btn-green" onclick="upgradeFacility(${i})">증축 (🪵${f.lv * 50} 🪨${f.lv * 40})</button>
+      </div>
+    `).join('');
+  } else if (id === 'warModal') {
+    const loy = getLoyaltyBonuses();
+    document.getElementById('warBody').innerHTML = `
+      <div class="item-card" style="border-color:#facc15; margin-bottom:10px;">
+        <b>👑 패권 제국 현황: 혈맹 ${loy.allies}국 + 정복 속국 ${loy.vassals}국 (총 ${loy.totalFollowers}개국 복속)</b><br>
+        <span style="color:#86efac; font-size:11.5px;">✨ 복속 왕국 보너스: 전 부대 공격력 <b>+${Math.round((loy.atkMult - 1) * 100)}%</b> | 3초당 조공 <b>💎+${loy.gemTribute} · 자원+${loy.resTribute}</b> | 포획률 <b>+${Math.round(loy.captureBonus * 100)}%</b></span><br>
+        <small style="color:#cbd5e1;">※ 맵에서 AI 왕국 성채를 지나가며 마주치거나 [⚔️ 실시간 공성]을 누르면 4마리 정예 편대가 직접 성벽을 부수고 점령합니다!</small><br>
+        <button class="btn-pill btn-red" style="margin-top:6px;" onclick="challengeZeus()">⚡ 최종 결전: 제우스 신살 도전</button>
+      </div>
+      <div class="grid-list">${state.rivals.map(rv => {
+        const badge = rv.relation === 'ally' ? '<span style="color:#4ade80;">🤝 동맹</span>' :
+                      rv.relation === 'hostile' ? '<span style="color:#f87171;">⚔️ 적대</span>' :
+                      rv.relation === 'conquered' ? '<span style="color:#fde047;">🚩 정복완료</span>' : '<span style="color:#94a3b8;">🏳️ 중립</span>';
+        let btns = '';
+        if (rv.relation === 'conquered') {
+          btns = `<button class="btn-pill btn-green" style="margin-top:5px;" disabled>속국 편입됨</button>`;
+        } else if (rv.relation === 'ally') {
+          btns = `<button class="btn-pill btn-red" style="margin-top:5px;" onclick="breakAlliance(${rv.id})">💔 동맹 파기</button>`;
+        } else {
+          btns = `
+            <div style="display:flex; gap:4px; justify-content:center; margin-top:5px; flex-wrap:wrap;">
+              <button class="btn-pill btn-green" onclick="formAlliance(${rv.id})">🤝 동맹</button>
+              <button class="btn-pill btn-gold" onclick="invadeRival(${rv.id})">⚔️ 침략</button>
+            </div>
+          `;
+        }
+        return `<div class="item-card" style="border-color:${rv.relation === 'ally' ? '#4ade80' : rv.relation === 'hostile' ? '#ef4444' : '#334155'}">
+          <b>${rv.name}</b><br>
+          <small>Lv.${rv.lv} | 전력 ${rv.power.toLocaleString()}</small><br>
+          ${badge}<br>${btns}
+        </div>`;
+      }).join('')}</div>
+    `;
+  }
+  document.getElementById(id).classList.add('open');
+}
+
+function warpRealm(id) {
+  const r = REALMS[id];
+  state.hero.x = r.cx; state.hero.y = r.cy + 120; state.hero.tx = r.cx; state.hero.ty = r.cy + 120;
+  state.golem.x = r.cx; state.golem.y = r.cy;
+  state.companionPos.forEach((cp, idx) => { cp.x = r.cx + (idx + 1) * 45; cp.y = r.cy; });
+  closeModals();
+  showToast(`🧭 [${r.name}] 대륙으로 차원 이동했습니다!`);
+}
+function doStarForce(cost, rate) {
+  if (state.star >= 25) { showToast('이미 최대 강화(+25성)입니다!'); return; }
+  if (state.gem < cost) { showToast('다이아(💎)가 부족합니다.'); return; }
+  state.gem -= cost;
+  if (Math.random() * 100 < rate) {
+    state.star++;
+    state.atk += 15; state.golemAtk += 25; state.golemMaxHp += 250; state.golemHp = state.golemMaxHp;
+    showToast(`✨ 스타포스 강화 성공! +${state.star}성 달성!`);
+  } else {
+    showToast('💥 강화에 실패했습니다. (등급 유지)');
+  }
+  openModal('forgeModal');
+}
+function upgradeFacility(i) {
+  const f = state.facilities[i];
+  const wCost = f.lv * 50, sCost = f.lv * 40;
+  if (state.wood < wCost || state.stone < sCost) { showToast('목재 또는 석재가 부족합니다.'); return; }
+  state.wood -= wCost; state.stone -= sCost;
+  f.lv++;
+  if (f.res === 'atk') { state.atk += 8; state.golemAtk += 12; }
+  showToast(`🏛️ ${f.name} Lv.${f.lv} 증축 완료!`);
+  openModal('kingdomModal');
+}
+function challengeZeus() {
+  const hasGodslayer = state.companions.some(c => c.isGodslayer);
+  const reqLv = hasGodslayer ? 75 : 92;
+  if (state.lv < reqLv) {
+    showToast(hasGodslayer
+      ? '🔥 [신살잠재] 동료가 함께하지만 최소 Lv.75 이상은 되어야 제우스의 벼락을 버틸 수 있습니다!'
+      : '올림푸스 최고신 제우스에게 도전하려면 최소 Lv.92 이상(또는 신살잠재 신수 영입 시 Lv.75)이 필요합니다!');
+    return;
+  }
+  state.zeusDefeated = true;
+  state.gem += 5000;
+  showToast(hasGodslayer
+    ? '🔥👑 중간 체급에서 각성한 [신살잠재] 신수가 제우스의 벼락을 찢고 올림푸스의 패권을 쟁취했습니다!'
+    : '👑 올림푸스 최고신 제우스를 굴복시키고 삼계의 패권을 장악했습니다!');
+  closeModals();
+}
+function saveGame() {
+  localStorage.setItem('olympus_rpg_v48', JSON.stringify(state));
+  showToast('💾 현재 왕국·유일신수·외교 정세가 안전하게 저장되었습니다.');
+}
+function exportSave() {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  navigator.clipboard?.writeText(code);
+  prompt('아래 세이브 코드를 복사해 보관하세요:', code);
+}
+function importSave() {
+  const code = prompt('불러올 세이브 코드를 붙여넣으세요:');
+  if (!code) return;
+  try {
+    const loaded = JSON.parse(decodeURIComponent(escape(atob(code))));
+    Object.assign(state, loaded);
+    spawnUniqueApexBeasts();
+    showToast('📥 세이브 데이터를 성공적으로 불러왔습니다!');
+  } catch (e) { showToast('유효하지 않은 세이브 코드입니다.'); }
+}
+try {
+  const saved = localStorage.getItem('olympus_rpg_v48');
+  if (saved) {
+    Object.assign(state, JSON.parse(saved));
+    spawnUniqueApexBeasts();
+  }
+} catch (e) {}
+</script>
+</body>
+</html>
